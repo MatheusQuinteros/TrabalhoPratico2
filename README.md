@@ -164,7 +164,7 @@ Run the complete Java self-play and Python training loop:
 python python/ciclo_treino.py
 ```
 
-Defaults are 50,000 iterations, 50 self-play games per iteration, epsilon `0.1`, beta `0.01`, and a checkpoint every 500 iterations. The default run is intentionally long. For a shorter run, for example:
+Defaults are 300,000 iterations, 50 self-play games per iteration, epsilon `0.1`, beta `0.01`, and a checkpoint every 500 iterations. The default run is intentionally long. For a shorter run, for example:
 
 ```bash
 python python/ciclo_treino.py --iteracoes 100 --partidas 10 --salvar-a-cada 25

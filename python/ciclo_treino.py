@@ -33,9 +33,22 @@ def montarClasspath():
     return os.pathsep.join([os.path.join(RAIZ, "treino", "target", "classes"), dependencias])
 
 
+def proximoNomeCheckpoint(iteracao):
+    """Retorna um nome que não sobrescreve checkpoints já existentes."""
+    base = f"modelo_pacoquinha_iteracao_{iteracao:04d}"
+    sufixo = 1
+    while True:
+        nome = base if sufixo == 1 else f"{base}_{sufixo}"
+        caminho_pesos = os.path.join(PASTA_MODELOS, nome + ".pth")
+        caminho_onnx = os.path.join(PASTA_MODELOS, nome + ".onnx")
+        if not os.path.exists(caminho_pesos) and not os.path.exists(caminho_onnx):
+            return nome
+        sufixo += 1
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--iteracoes", type=int, default=50000)
+    parser.add_argument("--iteracoes", type=int, default=300000)
     parser.add_argument("--partidas", type=int, default=50, help="partidas jogadas pelo Java por iteração")
     parser.add_argument("--epsilon", type=float, default=0.1,
                         help="chance de o Java fazer uma jogada aleatória válida em vez da da rede")
@@ -63,23 +76,20 @@ if __name__ == "__main__":
     for iteracao in range(1, args.iteracoes + 1):
         subprocess.run(
             ["java", "-cp", classpath, "treino.TreinoIA", str(args.partidas), str(args.epsilon)],
-            cwd=RAIZ, check=True,
+            cwd=RAIZ, check=True, stdout=subprocess.DEVNULL,
         )
 
         inputs, t_pecas, t_destinos = lerTabuleiros()
-        if inputs is None:
-            print(f"Iteração {iteracao}: nenhuma partida com vencedor, sem treino", flush=True)
-        else:
+        if inputs is not None:
             rede.train()
-            loss, ent = treinarLote(rede, otimizador, funcao_perda, inputs, t_pecas, t_destinos, args.beta)
-            print(f"Iteração {iteracao}: loss {loss:.4f} | entropia {ent:.4f}", flush=True)
+            treinarLote(rede, otimizador, funcao_perda, inputs, t_pecas, t_destinos, args.beta)
 
             torch.save(rede.state_dict(), CAMINHO_PESOS)
             exportarOnnx(rede)
 
         if iteracao % args.salvar_a_cada == 0:
             os.makedirs(PASTA_MODELOS, exist_ok=True)
-            nome = f"modelo_pacoquinha_iteracao_{iteracao:04d}"
+            nome = proximoNomeCheckpoint(iteracao)
             caminho_pesos = os.path.join(PASTA_MODELOS, nome + ".pth")
             caminho_onnx = os.path.join(PASTA_MODELOS, nome + ".onnx")
             torch.save(rede.state_dict(), caminho_pesos)
