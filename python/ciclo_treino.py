@@ -1,5 +1,6 @@
 """Loop de treino: o Java joga as partidas e o Python treina a rede com as jogadas dos vencedores."""
 import argparse
+from datetime import datetime
 import os
 import subprocess
 import tempfile
@@ -14,6 +15,8 @@ from treino import CAMINHO_PESOS, PASTA, carregarPesos, exportarOnnx, lerTabulei
 
 RAIZ = os.path.dirname(PASTA)  # os caminhos do Java são relativos à raiz do repositório
 PASTA_MODELOS = os.path.join(PASTA, "modelos")
+
+ITERACOES_PADRAO_POR_CICLO = 1000
 
 
 def montarClasspath():
@@ -33,22 +36,22 @@ def montarClasspath():
     return os.pathsep.join([os.path.join(RAIZ, "treino", "target", "classes"), dependencias])
 
 
-def proximoNomeCheckpoint(iteracao):
-    """Retorna um nome que não sobrescreve checkpoints já existentes."""
-    base = f"modelo_pacoquinha_iteracao_{iteracao:04d}"
+def criarPastaTreino():
+    """Cria uma pasta exclusiva para os checkpoints desta execução."""
+    os.makedirs(PASTA_MODELOS, exist_ok=True)
+    base = datetime.now().strftime("treino_%Y%m%d_%H%M%S")
+    pasta = os.path.join(PASTA_MODELOS, base)
     sufixo = 1
-    while True:
-        nome = base if sufixo == 1 else f"{base}_{sufixo}"
-        caminho_pesos = os.path.join(PASTA_MODELOS, nome + ".pth")
-        caminho_onnx = os.path.join(PASTA_MODELOS, nome + ".onnx")
-        if not os.path.exists(caminho_pesos) and not os.path.exists(caminho_onnx):
-            return nome
+    while os.path.exists(pasta):
+        pasta = os.path.join(PASTA_MODELOS, f"{base}_{sufixo}")
         sufixo += 1
+    os.makedirs(pasta)
+    return pasta
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--iteracoes", type=int, default=300000)
+    parser.add_argument("--iteracoes", type=int, default=ITERACOES_PADRAO_POR_CICLO)
     parser.add_argument("--partidas", type=int, default=50, help="partidas jogadas pelo Java por iteração")
     parser.add_argument("--epsilon", type=float, default=0.1,
                         help="chance de o Java fazer uma jogada aleatória válida em vez da da rede")
@@ -60,6 +63,11 @@ if __name__ == "__main__":
         parser.error("--iteracoes, --partidas e --salvar-a-cada devem ser maiores que zero")
     if not 0 <= args.epsilon <= 1:
         parser.error("--epsilon deve estar entre 0 e 1")
+
+    pasta_treino = criarPastaTreino()
+
+    print(f"Iniciando treinamento: {args.iteracoes} iterações planejadas.", flush=True)
+    print(f"Checkpoints desta execução: {pasta_treino}", flush=True)
 
     warnings.filterwarnings("ignore", category=DeprecationWarning)
 
@@ -88,10 +96,9 @@ if __name__ == "__main__":
             exportarOnnx(rede)
 
         if iteracao % args.salvar_a_cada == 0:
-            os.makedirs(PASTA_MODELOS, exist_ok=True)
-            nome = proximoNomeCheckpoint(iteracao)
-            caminho_pesos = os.path.join(PASTA_MODELOS, nome + ".pth")
-            caminho_onnx = os.path.join(PASTA_MODELOS, nome + ".onnx")
+            nome = f"modelo_pacoquinha_iteracao_{iteracao:04d}"
+            caminho_pesos = os.path.join(pasta_treino, nome + ".pth")
+            caminho_onnx = os.path.join(pasta_treino, nome + ".onnx")
             torch.save(rede.state_dict(), caminho_pesos)
             exportarOnnx(rede, caminho_onnx)
             print(f"Checkpoint salvo: {caminho_pesos} e {caminho_onnx}", flush=True)

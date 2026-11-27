@@ -164,13 +164,13 @@ Run the complete Java self-play and Python training loop:
 python python/ciclo_treino.py
 ```
 
-Defaults are 300,000 iterations, 50 self-play games per iteration, epsilon `0.1`, beta `0.01`, and a checkpoint every 500 iterations. The default run is intentionally long. For a shorter run, for example:
+Defaults are 50 iterations, 50 self-play games per iteration, epsilon `0.1`, beta `0.01`, and a checkpoint every 500 iterations. For example:
 
 ```bash
 python python/ciclo_treino.py --iteracoes 100 --partidas 10 --salvar-a-cada 25
 ```
 
-Available options are `--iteracoes`, `--partidas`, `--epsilon`, `--beta`, and `--salvar-a-cada`. The loop compiles and installs the Java modules it needs, generates `python/jogadas_vencedor.json`, updates `python/modelo_pacoquinha.pth`, and exports the inference model to `jogo/modelo_pacoquinha.onnx`. Named `.pth` and `.onnx` checkpoints are saved in `python/modelos/` at the configured interval.
+Available options are `--iteracoes`, `--partidas`, `--epsilon`, `--beta`, and `--salvar-a-cada`. The loop compiles and installs the Java modules it needs, generates `python/jogadas_vencedor.json`, updates `python/modelo_pacoquinha.pth`, and exports the inference model to `jogo/modelo_pacoquinha.onnx`. At the configured interval, named `.pth` and `.onnx` checkpoints are saved in a new, timestamped subfolder under `python/modelos/` for each training run.
 
 To build only the game, use the normal Maven commands above. The Java training module is excluded from the default Maven build; the Python cycle includes it automatically. To compile the game and training modules together, run:
 
