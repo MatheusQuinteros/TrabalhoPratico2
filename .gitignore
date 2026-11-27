@@ -6,4 +6,5 @@ venv/
 dados/
 __pycache__/
 python/modelos/
+python/modelos_amigo
 dist/
