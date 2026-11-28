@@ -17,6 +17,8 @@ RAIZ = os.path.dirname(PASTA)  # os caminhos do Java são relativos à raiz do r
 PASTA_MODELOS = os.path.join(PASTA, "modelos")
 
 ITERACOES_PADRAO_POR_CICLO = 1000
+SALVAR_A_CADA_PADRAO = 500
+PARTIDAS_JOGADAS_POR_ITERACAO_PADRAO = 50
 
 
 def montarClasspath():
@@ -52,17 +54,20 @@ def criarPastaTreino():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--iteracoes", type=int, default=ITERACOES_PADRAO_POR_CICLO)
-    parser.add_argument("--partidas", type=int, default=50, help="partidas jogadas pelo Java por iteração")
+    parser.add_argument("--partidas", type=int, default=PARTIDAS_JOGADAS_POR_ITERACAO_PADRAO, help="partidas jogadas pelo Java por iteração")
     parser.add_argument("--epsilon", type=float, default=0.1,
                         help="chance de o Java fazer uma jogada aleatória válida em vez da da rede")
-    parser.add_argument("--beta", type=float, default=0.01, help="peso do bônus de entropia na loss")
-    parser.add_argument("--salvar-a-cada", type=int, default=500,
+    parser.add_argument("--entropia", "--beta", dest="entropia", type=float, default=0.01,
+                        help="peso do bônus de entropia na loss (alias: --beta)")
+    parser.add_argument("--salvar-a-cada", type=int, default=SALVAR_A_CADA_PADRAO,
                         help="intervalo de iterações entre checkpoints")
     args = parser.parse_args()
     if args.iteracoes < 1 or args.partidas < 1 or args.salvar_a_cada < 1:
         parser.error("--iteracoes, --partidas e --salvar-a-cada devem ser maiores que zero")
     if not 0 <= args.epsilon <= 1:
         parser.error("--epsilon deve estar entre 0 e 1")
+    if args.entropia < 0:
+        parser.error("--entropia deve ser maior ou igual a zero")
 
     pasta_treino = criarPastaTreino()
 
@@ -90,7 +95,7 @@ if __name__ == "__main__":
         inputs, t_pecas, t_destinos = lerTabuleiros()
         if inputs is not None:
             rede.train()
-            treinarLote(rede, otimizador, funcao_perda, inputs, t_pecas, t_destinos, args.beta)
+            treinarLote(rede, otimizador, funcao_perda, inputs, t_pecas, t_destinos, args.entropia)
 
             torch.save(rede.state_dict(), CAMINHO_PESOS)
             exportarOnnx(rede)

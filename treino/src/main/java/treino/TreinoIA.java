@@ -38,8 +38,6 @@ public class TreinoIA {
         int jogadas = 0;
         while (!jogoOficial.getResultado().terminou() && jogadas < MAX_JOGADAS){
             jogadas++;
-            // regra não define o que fazer quando a jogadora da vez não tem jogada: descarta a partida
-            if (!temJogada(jogoOficial)) break;
 
             if (jogoOficial.getJogadoraAtual() == Jogadora.JOGADORA_2){
                 int[] jogada = ia.escolheJogada(jogoOficial);
@@ -69,13 +67,7 @@ public class TreinoIA {
         return new ArrayList<>();
     }
 
-    private static boolean temJogada(Jogo jogo) {
-        for (boolean origem : IA.mascaraOrigens(jogo)) {
-            if (origem) return true;
-        }
-        return false;
-    }
-
+    //funcao feita por IA
     private void enviaListaJogadas(ArrayList<PassoTreinamento> listaJogadas){
         // Gera uma lista de objetos {"tabuleiro": [[[...]]], "jogaPacoquinha": bool, "jogada": [ol, oc, dl, dc]},
         // formato esperado por lerTabuleiros() em python/treino.py

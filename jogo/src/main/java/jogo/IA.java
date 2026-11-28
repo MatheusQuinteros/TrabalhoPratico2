@@ -50,7 +50,7 @@ public class IA implements AutoCloseable {
         sessao = ambiente.createSession(caminhoModelo, new OrtSession.SessionOptions());
     }
 
-    public float[][] inferencia(float[] entrada) throws OrtException {
+    private float[][] inferencia(float[] entrada) throws OrtException {
         // retorna {logitsPeca, logitsDestino}, cada um com 25 posições
         try (OnnxTensor tensor = OnnxTensor.createTensor(ambiente, new float[][]{entrada});
              OrtSession.Result resultado = sessao.run(Map.of("entrada", tensor))) {
@@ -88,7 +88,7 @@ public class IA implements AutoCloseable {
         return new int[]{origemLinha, origemColuna, destino / TAMANHO, destino % TAMANHO};
     }
 
-    public static float[] montaEntrada(Jogo jogo) {
+    private static float[] montaEntrada(Jogo jogo) {
         // mesma ordem do flatten do numpy em lerTabuleiros: [camada][linha][coluna] + flag da paçoca
         float[][][] tabuleiro = jogo.getTabuleiro();
         float[] entrada = new float[ENTRADAS];
@@ -132,14 +132,14 @@ public class IA implements AutoCloseable {
         return mascara;
     }
 
-    public static void aplicaMascara(float[] logits, boolean[] mascara) {
+    private static void aplicaMascara(float[] logits, boolean[] mascara) {
         // -infinito vira probabilidade 0 no softmax
         for (int i = 0; i < logits.length; i++) {
             if (!mascara[i]) logits[i] = Float.NEGATIVE_INFINITY;
         }
     }
 
-    public int amostraSoftmax(float[] logits) {
+    private int amostraSoftmax(float[] logits) {
         float maximo = Float.NEGATIVE_INFINITY;
         for (float logit : logits) maximo = Math.max(maximo, logit);
         if (maximo == Float.NEGATIVE_INFINITY) {

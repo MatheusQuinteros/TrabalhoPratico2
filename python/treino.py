@@ -44,6 +44,7 @@ def treinarLote(rede, otimizador, funcao_perda, inputs_tabuleiros, targets_pecas
 
     return loss_imitacao.item(), entropia_media.item()
 
+# funcao feita por IA
 def lerTabuleiros(caminho_json=CAMINHO_JSON):
     """Lê o arquivo JSON gerado pelo Java, formata os dados e retorna
 
@@ -104,6 +105,7 @@ def carregarPesos(rede, caminho_pesos=CAMINHO_PESOS):
     except RuntimeError:
         print(f"Aviso: {caminho_pesos} é de outra arquitetura de rede, começando do zero.")
 
+#funcao feita por IA
 def exportarOnnx(rede, caminho_onnx=CAMINHO_ONNX):
     """Exporta a rede para ONNX, formato lido pela classe IA no Java."""
     rede.eval()
@@ -116,24 +118,3 @@ def exportarOnnx(rede, caminho_onnx=CAMINHO_ONNX):
         dynamic_axes={"entrada": {0: "lote"}},
         dynamo=False,
     )
-
-# ==========================================
-if __name__ == "__main__":
-    # Instancia a rede, otimizador e perda fora do loop
-    rede = Rede()
-    carregarPesos(rede)
-    otimizador = optim.Adam(rede.parameters(), lr=0.001)
-    funcao_perda = nn.CrossEntropyLoss()
-
-    inputs, t_pecas, t_destinos = lerTabuleiros()
-
-    if inputs is not None:
-        rede.train()
-        loss, ent = treinarLote(
-            rede, otimizador, funcao_perda, inputs, t_pecas, t_destinos
-        )
-        print(f"Loss Total: {loss:.4f} | entropia: {ent:.4f}")
-
-    # Salva sempre, para que a primeira execução gere o modelo inicial
-    torch.save(rede.state_dict(), CAMINHO_PESOS)
-    exportarOnnx(rede)

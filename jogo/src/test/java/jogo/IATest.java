@@ -57,14 +57,6 @@ class IATest {
     }
 
     @Test
-    void aplicaMascaraZeraProbabilidadeDasInvalidas() {
-        float[] logits = {5f, 1f, 3f};
-        IA.aplicaMascara(logits, new boolean[]{false, true, true});
-        assertEquals(Float.NEGATIVE_INFINITY, logits[0]);
-        assertEquals(1f, logits[1]);
-    }
-
-    @Test
     void partidaInteiraSoComJogadasValidas() throws Exception {
         // os testes rodam a partir de jogo/, então o caminho do modelo sobe um nível
         Path modelo = Path.of("..", IA.CAMINHO_MODELO);
