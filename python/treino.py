@@ -97,13 +97,23 @@ def lerTabuleiros(caminho_json=CAMINHO_JSON):
     return inputs_tabuleiros, targets_pecas, targets_destinos
 
 def carregarPesos(rede, caminho_pesos=CAMINHO_PESOS):
-    """Carrega os pesos salvos, se existirem e forem da mesma arquitetura da rede."""
+    """Carrega os pesos compatíveis, permitindo acrescentar camadas novas."""
     if not os.path.exists(caminho_pesos):
         return
     try:
-        rede.load_state_dict(torch.load(caminho_pesos))
-    except RuntimeError:
-        print(f"Aviso: {caminho_pesos} é de outra arquitetura de rede, começando do zero.")
+        pesos_salvos = torch.load(caminho_pesos, map_location="cpu")
+        pesos_rede = rede.state_dict()
+        compativeis = {
+            nome: tensor for nome, tensor in pesos_salvos.items()
+            if nome in pesos_rede and pesos_rede[nome].shape == tensor.shape
+        }
+        pesos_rede.update(compativeis)
+        rede.load_state_dict(pesos_rede)
+        ignorados = set(pesos_salvos) - set(compativeis)
+        if ignorados:
+            print(f"Pesos carregados parcialmente de {caminho_pesos}; camadas novas mantidas na inicialização atual.")
+    except (RuntimeError, ValueError, AttributeError):
+        print(f"Aviso: não foi possível carregar os pesos de {caminho_pesos}; começando do zero.")
 
 #funcao feita por IA
 def exportarOnnx(rede, caminho_onnx=CAMINHO_ONNX):

@@ -10,6 +10,11 @@ class Rede(nn.Module):
         self.fc1 = nn.Linear(76, 256)
         self.fc2 = nn.Linear(256, 256)
         self.fc3 = nn.Linear(256, 128)
+        # Camada residual nova: começa como identidade para preservar a política
+        # representada pelos pesos antigos enquanto aprende novas características.
+        self.fc4 = nn.Linear(128, 128)
+        nn.init.zeros_(self.fc4.weight)
+        nn.init.zeros_(self.fc4.bias)
         
         # Cabeça 1: Escolhe a peça de origem (25 casas do tabuleiro)
         self.saida_peca = nn.Linear(128, 25)
@@ -24,6 +29,7 @@ class Rede(nn.Module):
         x = F.relu(self.fc1(x))
         x = F.relu(self.fc2(x))
         x = F.relu(self.fc3(x))
+        x = x + self.fc4(x)
         
         # Cada cabeça gera suas próprias pontuações (logits)
         logits_peca = self.saida_peca(x)
