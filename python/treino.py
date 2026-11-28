@@ -8,8 +8,6 @@ import torch.nn.functional as F
 
 from rede import Rede
 
-DISPOSITIVO = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
 PASTA = os.path.dirname(os.path.abspath(__file__))
 CAMINHO_JSON = os.path.join(PASTA, "jogadas_vencedor.json")
 CAMINHO_PESOS = os.path.join(PASTA, "modelo_pacoquinha.pth")
@@ -25,11 +23,6 @@ def treinarLote(rede, otimizador, funcao_perda, inputs_tabuleiros, targets_pecas
     """Faz um passo de treino e retorna (loss de imitação, entropia média das duas cabeças)."""
     if inputs_tabuleiros.size(0) == 0:
         return 0.0, 0.0
-
-    dispositivo = next(rede.parameters()).device
-    inputs_tabuleiros = inputs_tabuleiros.to(dispositivo)
-    targets_pecas = targets_pecas.to(dispositivo)
-    targets_destinos = targets_destinos.to(dispositivo)
 
     # Zera os gradientes
     otimizador.zero_grad()
@@ -107,18 +100,16 @@ def carregarPesos(rede, caminho_pesos=CAMINHO_PESOS):
     if not os.path.exists(caminho_pesos):
         return
     try:
-        pesos = torch.load(caminho_pesos, map_location="cpu")
-        rede.load_state_dict(pesos)
+        rede.load_state_dict(torch.load(caminho_pesos))
     except RuntimeError:
         print(f"Aviso: {caminho_pesos} é de outra arquitetura de rede, começando do zero.")
 
 def exportarOnnx(rede, caminho_onnx=CAMINHO_ONNX):
     """Exporta a rede para ONNX, formato lido pela classe IA no Java."""
     rede.eval()
-    dispositivo = next(rede.parameters()).device
     torch.onnx.export(
         rede,
-        torch.zeros(1, 76, device=dispositivo),
+        torch.zeros(1, 76),
         caminho_onnx,
         input_names=["entrada"],
         output_names=["logits_peca", "logits_destino"],
@@ -129,8 +120,7 @@ def exportarOnnx(rede, caminho_onnx=CAMINHO_ONNX):
 # ==========================================
 if __name__ == "__main__":
     # Instancia a rede, otimizador e perda fora do loop
-    print(f"Dispositivo de treino: {DISPOSITIVO}")
-    rede = Rede().to(DISPOSITIVO)
+    rede = Rede()
     carregarPesos(rede)
     otimizador = optim.Adam(rede.parameters(), lr=0.001)
     funcao_perda = nn.CrossEntropyLoss()

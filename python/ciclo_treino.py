@@ -11,7 +11,7 @@ import torch.nn as nn
 import torch.optim as optim
 
 from rede import Rede
-from treino import DISPOSITIVO, CAMINHO_PESOS, PASTA, carregarPesos, exportarOnnx, lerTabuleiros, treinarLote
+from treino import CAMINHO_PESOS, PASTA, carregarPesos, exportarOnnx, lerTabuleiros, treinarLote
 
 RAIZ = os.path.dirname(PASTA)  # os caminhos do Java são relativos à raiz do repositório
 PASTA_MODELOS = os.path.join(PASTA, "modelos")
@@ -68,14 +68,13 @@ if __name__ == "__main__":
 
     print(f"Iniciando treinamento: {args.iteracoes} iterações planejadas.", flush=True)
     print(f"Checkpoints desta execução: {pasta_treino}", flush=True)
-    print(f"Dispositivo de treino: {DISPOSITIVO}", flush=True)
 
     warnings.filterwarnings("ignore", category=DeprecationWarning)
 
     classpath = montarClasspath()
 
     # Rede e otimizador ficam em memória durante todo o loop
-    rede = Rede().to(DISPOSITIVO)
+    rede = Rede()
     carregarPesos(rede)
     otimizador = optim.Adam(rede.parameters(), lr=0.001)
     funcao_perda = nn.CrossEntropyLoss()
