@@ -38,6 +38,8 @@ public class TreinoIA {
         int jogadas = 0;
         while (!jogoOficial.getResultado().terminou() && jogadas < MAX_JOGADAS){
             jogadas++;
+            // Regra não define o que fazer quando a jogadora da vez não tem jogada: descarta a partida.
+            if (!temJogada(jogoOficial)) break;
 
             if (jogoOficial.getJogadoraAtual() == Jogadora.JOGADORA_2){
                 int[] jogada = ia.escolheJogada(jogoOficial);
@@ -65,6 +67,13 @@ public class TreinoIA {
         }
         semVencedor++;
         return new ArrayList<>();
+    }
+
+    private static boolean temJogada(Jogo jogo) {
+        for (boolean origem : IA.mascaraOrigens(jogo)) {
+            if (origem) return true;
+        }
+        return false;
     }
 
     //funcao feita por IA
