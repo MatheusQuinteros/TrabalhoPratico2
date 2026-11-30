@@ -10,3 +10,7 @@ python/modelos_amigo
 dist/
 python/jogadas_vencedor.json
 python/jogadas_vencedor.json
+
+# testes para revisar depois
+jogo/src/test/java/jogo/tabuleiro/TabuleiroTest.java
+jogo/src/test/java/jogo/tipos_jogo/JogoPvPTest.java
