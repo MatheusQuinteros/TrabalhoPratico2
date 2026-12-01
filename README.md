@@ -268,7 +268,6 @@ classDiagram
         JOGADORA_1
         JOGADORA_2
         +camada() int
-        +oponente() Jogadora
     }
     class ResultadoPartida {
         <<enumeration>>
