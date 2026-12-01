@@ -37,6 +37,11 @@ public class InterfaceGrafica extends JPanel {
     private static final int TAMANHO_MENSAGEM = 14;
     private static final int LARGURA_MINIMA = 540;
     private static final int ALTURA_MINIMA = 700;
+    private static final String TITULO_JOGO = "Jogo da Paçoquinha";
+    private static final String TITULO_NOVA_PARTIDA = "Nova partida";
+    private static final String MENSAGEM_PARTIDA_ENCERRADA =
+            "Partida encerrada. Clique em Nova partida para jogar novamente.";
+    private static final String ACAO_MOVER_PACOQUINHA = "mova a paçoquinha";
     private static final Color FUNDO = new Color(250, 245, 233);
     private final JLabel turno = new JLabel("", SwingConstants.CENTER);
     private final JLabel mensagem = new JLabel("", SwingConstants.CENTER);
@@ -53,7 +58,7 @@ public class InterfaceGrafica extends JPanel {
 
         JPanel cabecalho = new JPanel(new GridLayout(0, 1, 0, ESPACAMENTO_CABECALHO));
         cabecalho.setOpaque(false);
-        JLabel titulo = new JLabel("Jogo da Paçoquinha", SwingConstants.CENTER);
+        JLabel titulo = new JLabel(TITULO_JOGO, SwingConstants.CENTER);
         titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, TAMANHO_TITULO));
         titulo.setForeground(CasaView.TEXTO);
         turno.setFont(new Font(Font.SANS_SERIF, Font.BOLD, TAMANHO_TURNO));
@@ -77,7 +82,7 @@ public class InterfaceGrafica extends JPanel {
         rodape.add(regras, BorderLayout.CENTER);
         JPanel botoes = new JPanel(new GridLayout(1, 2, 8, 0));
         botoes.setOpaque(false);
-        JButton reiniciar = new JButton("Nova partida");
+        JButton reiniciar = new JButton(TITULO_NOVA_PARTIDA);
         reiniciar.addActionListener(e -> reiniciar(false));
         JButton contraIA = new JButton("Jogar contra IA");
         contraIA.addActionListener(e -> reiniciar(true));
@@ -133,7 +138,7 @@ public class InterfaceGrafica extends JPanel {
                 ultimoMovimento = new int[] {origem[0], origem[1], x, y};
                 origem = null;
                 if (jogo.getResultado().terminou()) {
-                    mensagem.setText("Partida encerrada. Clique em Nova partida para jogar novamente.");
+                    mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
                 } else if (jogo instanceof JogoIA && jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
                     executarJogadaIA();
                 } else {
@@ -171,7 +176,7 @@ public class InterfaceGrafica extends JPanel {
             }
             String acao = "mova uma peça sua";
             if (jogo.deveMoverPacoca()) {
-                acao = "mova a paçoquinha";
+                acao = ACAO_MOVER_PACOQUINHA;
             }
             turno.setText(prefixo + acao);
         }
@@ -181,7 +186,7 @@ public class InterfaceGrafica extends JPanel {
     private void reiniciar(boolean contraIA) {
         if (pensando) return;
         if (!jogo.getResultado().terminou() && JOptionPane.showConfirmDialog(this,
-                "Iniciar uma nova partida? O progresso atual será perdido.", "Nova partida",
+                "Iniciar uma nova partida? O progresso atual será perdido.", TITULO_NOVA_PARTIDA,
                 JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         if (jogo instanceof JogoIA jogoIA) {
             try {
@@ -228,7 +233,7 @@ public class InterfaceGrafica extends JPanel {
                 try {
                     get();
                     if (jogo.getResultado().terminou()) {
-                        mensagem.setText("Partida encerrada. Clique em Nova partida para jogar novamente.");
+                        mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
                     } else if (jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
                         atualizar();
                         executarJogadaIA();
@@ -250,7 +255,7 @@ public class InterfaceGrafica extends JPanel {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            JFrame janela = new JFrame("Jogo da Paçoquinha");
+            JFrame janela = new JFrame(TITULO_JOGO);
             janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             janela.setContentPane(new InterfaceGrafica());
             janela.pack();
