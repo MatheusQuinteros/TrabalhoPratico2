@@ -4,10 +4,9 @@ A Java 21 implementation of *Jogo da Paçoquinha*, a two-player board game, with
 
 ## Screenshots
 
-There are no screenshots in the repository yet. Useful screenshots to add later would show:
-
-- The game board during a match.
-- A game against the neural-network opponent.
+| Start of a game | After the first move | End of the game |
+| :---: | :---: | :---: |
+| ![The initial board: Player 2 moves first](docs/img/inicio.png) | ![Player 2's first move highlighted; Player 1 must now move the paçoquinha](docs/img/partida.png) | ![Player 2 wins by moving the paçoquinha to the bottom row](docs/img/vitoria.png) |
 
 ## Requirements
 
@@ -100,6 +99,8 @@ The AI is a feed-forward multilayer perceptron implemented in PyTorch. Its input
 
 The two output heads represent related decisions in a move: the origin head selects a piece or the paçoquinha, and the destination head selects where that piece moves. Java samples the origin first, then masks the destination logits to legal destinations for that selected origin before sampling the destination. This factorizes move prediction into origin selection followed by a destination distribution conditioned on the selected origin. Given the board's small 5×5 size, the implementation uses fully connected layers for its representation. The project does not claim this architecture is superior to alternatives.
 
+The last hidden layer is residual: it adds `Linear(x)` to its own input `x`. Its weights and bias start at zero, so a newly added residual layer starts as the identity and the network keeps the behavior it had already learned. When loading `python/modelo_pacoquinha.pth`, `carregarPesos` in `python/treino.py` reuses every saved layer whose shape still matches, so training can continue from older weights after layers are added.
+
 ```mermaid
 flowchart LR
     B[Tabuleiro: 3 × 5 × 5 = 75 valores] --> C[Concatenação]
@@ -108,8 +109,9 @@ flowchart LR
     I --> L1[Linear 256 + ReLU]
     L1 --> L2[Linear 256 + ReLU]
     L2 --> L3[Linear 128 + ReLU]
-    L3 --> O[Saída de origem: 25 logits]
-    L3 --> D[Saída de destino: 25 logits]
+    L3 --> R[Residual: x + Linear 128]
+    R --> O[Saída de origem: 25 logits]
+    R --> D[Saída de destino: 25 logits]
     O --> M[Mascara origens ilegais]
     M --> S[Sorteia a origem com softmax]
     S --> V[Mascara destinos ilegais para essa origem]
@@ -122,7 +124,7 @@ At inference time, Java prepares the same 76-value representation and runs the O
 
 ## Training approach
 
-Training combines Java self-play with supervised imitation learning in Python. In each generated game, the same network controls both sides. Player 1's board is vertically mirrored so the model can use the same coordinate perspective for either side. During training, epsilon exploration sometimes replaces the model's choice with a random legal origin and then a random legal destination for that origin. Only the moves made by the winner are saved; games without a winner (including games reaching the 200-move cap) contribute no examples.
+Training combines Java self-play with supervised imitation learning in Python. In each generated game, the same network controls both sides. Player 1's board is vertically mirrored so the model can use the same coordinate perspective for either side. During training, epsilon exploration sometimes replaces the model's choice with a random legal origin and then a random legal destination for that origin. Only the moves made by the winner are saved; games without a winner (including games reaching the 200-move cap, and games where the player to move has no legal move) contribute no examples.
 
 This is winner-move imitation: the model learns to predict the origin and destination in moves that occurred in winning games. It does not use a value head, Q-learning, or a direct reward-based policy update.
 
@@ -148,7 +150,7 @@ flowchart TD
     L --> M[A cada 500 iterações: salva checkpoint .pth/.onnx nomeado]
 ```
 
-For each iteration, Python trains on the full winning-move dataset produced by that iteration. The imitation loss is the sum of cross-entropy losses for the origin and destination heads. The objective also subtracts a small entropy term (`beta`, default `0.01`) to discourage the output distributions from becoming too confident too early. The optimizer is Adam with a learning rate of `0.001`.
+For each iteration, Python takes a single Adam step on the full winning-move dataset produced by that iteration. The imitation loss is the sum of cross-entropy losses for the origin and destination heads. The objective also subtracts a small entropy term (`beta`, default `0.01`) to discourage the output distributions from becoming too confident too early. The optimizer is Adam with a learning rate of `0.001`.
 
 ## Train the AI
 
@@ -485,7 +487,7 @@ The launcher is at `dist/JogoDaPacoquinha/bin/JogoDaPacoquinha`. You can use `--
 
 - **Java modules:** `jogo/src/main/java/` contains the game and inference code; `treino/src/main/java/treino/TreinoIA.java` generates self-play data. The training module is opt-in in `pom.xml`.
 - **Python pipeline:** `python/ciclo_treino.py` coordinates self-play, training, and export; `python/treino.py` reads examples and performs optimization; `python/rede.py` defines the neural-network architecture.
-- **Game rules:** Start with `jogo/src/main/java/jogo/JogoDaPacoquinha.java` for turn and move handling, `jogo/src/main/java/jogo/tabuleiro/Tabuleiro.java` for board movement rules, `jogo/src/main/java/jogo/ChecadorVitoria.java` for win conditions, and `jogo/src/main/java/jogo/Turno.java` for turn order.
+- **Game rules:** Start with `jogo/src/main/java/jogo/tipos_jogo/Jogo.java` for move handling (with `JogoPvP`, `JogoIA` and `JogoTreinoP1` as its subclasses), `jogo/src/main/java/jogo/tabuleiro/Tabuleiro.java` for board movement rules, `jogo/src/main/java/jogo/ChecadorVitoria.java` for win conditions, and `jogo/src/main/java/jogo/tipos_turno/Turno.java` with `EstadoTurno.java` for turn order.
 - **Tests:** Run `mvn test`. The Java tests are in `jogo/src/test/java/`.
 - **Training:** Install the dependencies and run the training command in [Train the AI](#train-the-ai). The loop generates `python/jogadas_vencedor.json` and saves the current PyTorch weights to `python/modelo_pacoquinha.pth`.
 - **Updating the game model:** Run the training pipeline to export the updated model to `jogo/modelo_pacoquinha.onnx`. Run `mvn package` again to include that model in a newly built JAR. During development from the repository root, Java prefers the ONNX file on disk; a packaged JAR embeds the model as a fallback when the disk path is unavailable.
