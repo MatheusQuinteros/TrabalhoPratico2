@@ -69,19 +69,19 @@ The Python training loop coordinates the training cycle: it launches the Java se
 
 ```mermaid
 flowchart LR
-    TP[Python Training Pipeline] -->|launches each self-play batch| SG[Java Self-Play Data Generator]
-    SG -->|runs games and rules through| GE[Java 21 Game Engine]
-    SG -->|requests model moves from| AI[Java AI Inference]
-    SG -->|writes winning-move examples| JSON[(python/jogadas_vencedor.json)]
-    JSON -->|loaded by| TP
-    TP -->|trains| NN[PyTorch Neural Network]
-    NN -->|trained network| EXP[ONNX Model Export]
-    TP -->|invokes exporter| EXP
-    EXP -->|writes| ONNX[(jogo/modelo_pacoquinha.onnx)]
-    ONNX -->|loaded by| AI
-    RT[ONNX Runtime] -->|executes model in| AI
-    GE -->|provides board state| AI
-    AI -->|returns selected move| GE
+    TP[Pipeline de treino em Python] -->|inicia cada lote de self-play| SG[Gerador de dados de self-play em Java]
+    SG -->|executa partidas e regras com o| GE[Motor do jogo em Java 21]
+    SG -->|pede jogadas do modelo à| AI[Inferência da IA em Java]
+    SG -->|grava exemplos de jogadas vencedoras| JSON[(python/jogadas_vencedor.json)]
+    JSON -->|carregado pelo| TP
+    TP -->|treina| NN[Rede neural PyTorch]
+    NN -->|rede treinada| EXP[Exportação do modelo ONNX]
+    TP -->|chama o exportador| EXP
+    EXP -->|grava| ONNX[(jogo/modelo_pacoquinha.onnx)]
+    ONNX -->|carregado pela| AI
+    RT[ONNX Runtime] -->|executa o modelo na| AI
+    GE -->|fornece o estado do tabuleiro| AI
+    AI -->|devolve a jogada escolhida| GE
 ```
 
 During normal play, `jogo/src/main/java/jogo/IA.java` loads `jogo/modelo_pacoquinha.onnx` when that file is available from the current working directory; otherwise, it loads the model embedded in the JAR. The training pipeline exports to the repository's `jogo/modelo_pacoquinha.onnx`, so the next game or self-play process can use the updated model.
@@ -102,20 +102,20 @@ The two output heads represent related decisions in a move: the origin head sele
 
 ```mermaid
 flowchart LR
-    B[Board: 3 × 5 × 5 = 75 values] --> C[Concatenate]
-    T[Paçoquinha-turn flag: 1 value] --> C
-    C --> I[Input: 76]
+    B[Tabuleiro: 3 × 5 × 5 = 75 valores] --> C[Concatenação]
+    T[Flag de vez da paçoquinha: 1 valor] --> C
+    C --> I[Entrada: 76]
     I --> L1[Linear 256 + ReLU]
     L1 --> L2[Linear 256 + ReLU]
     L2 --> L3[Linear 128 + ReLU]
-    L3 --> O[Origin head: 25 logits]
-    L3 --> D[Destination head: 25 logits]
-    O --> M[Mask illegal origins]
-    M --> S[Sample origin with softmax]
-    S --> V[Mask destinations illegal for that origin]
+    L3 --> O[Saída de origem: 25 logits]
+    L3 --> D[Saída de destino: 25 logits]
+    O --> M[Mascara origens ilegais]
+    M --> S[Sorteia a origem com softmax]
+    S --> V[Mascara destinos ilegais para essa origem]
     D --> V
-    V --> A[Sample destination with softmax]
-    A --> MV[Move checked and applied by Java rules]
+    V --> A[Sorteia o destino com softmax]
+    A --> MV[Jogada validada e aplicada pelas regras em Java]
 ```
 
 At inference time, Java prepares the same 76-value representation and runs the ONNX model using ONNX Runtime. Before sampling, it masks origins that do not contain a movable piece and masks destinations that are not legal for the chosen origin. It samples from each masked softmax distribution, rather than simply taking the highest-scoring square. This keeps generated moves legal while allowing the model's scores to guide its choices.
@@ -132,20 +132,20 @@ Only moves from the winning side of a game are retained as training examples. Ga
 
 ```mermaid
 flowchart TD
-    A[Current PyTorch network] --> B[Java self-play: 50 games per iteration by default]
-    B --> C{Game has a winner?}
-    C -- Yes --> D[Keep winner's board states and moves]
-    C -- No --> E[Discard game examples]
-    D --> F[Write python/jogadas_vencedor.json]
+    A[Rede PyTorch atual] --> B[Self-play em Java: 50 partidas por iteração por padrão]
+    B --> C{A partida teve vencedora?}
+    C -- Sim --> D[Guarda os tabuleiros e as jogadas da vencedora]
+    C -- Não --> E[Descarta os exemplos da partida]
+    D --> F[Grava python/jogadas_vencedor.json]
     E --> F
-    F --> G[Flatten board to 75 values + turn flag]
-    G --> H[Targets: origin index and destination index]
-    H --> I[Cross-entropy on both output heads]
-    I --> J[Subtract beta × mean output entropy]
-    J --> K[Adam update: learning rate 0.001]
-    K --> L[Save .pth weights and export ONNX]
+    F --> G[Achata o tabuleiro em 75 valores + flag de vez]
+    G --> H[Alvos: índice de origem e índice de destino]
+    H --> I[Entropia cruzada nas duas saídas]
+    I --> J[Subtrai beta × entropia média das saídas]
+    J --> K[Atualização Adam: taxa de aprendizado 0.001]
+    K --> L[Salva os pesos .pth e exporta o ONNX]
     L --> B
-    L --> M[Every 500 iterations: save named .pth/.onnx checkpoint]
+    L --> M[A cada 500 iterações: salva checkpoint .pth/.onnx nomeado]
 ```
 
 For each iteration, Python trains on the full winning-move dataset produced by that iteration. The imitation loss is the sum of cross-entropy losses for the origin and destination heads. The objective also subtracts a small entropy term (`beta`, default `0.01`) to discourage the output distributions from becoming too confident too early. The optimizer is Adam with a learning rate of `0.001`.
@@ -177,6 +177,285 @@ To build only the game, use the normal Maven commands above. The Java training m
 ```bash
 mvn -P treino compile
 ```
+
+## UML diagrams
+
+### Class diagram
+
+The game module's classes and how they relate. Swing details and private helper methods are omitted.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Jogo {
+        <<abstract>>
+        #Tabuleiro tabuleiro_jogo
+        #Turno turno_jogo
+        #ChecadorVitoria checador_jogo
+        -ResultadoPartida resultado
+        +jogaRodadaPvP(int, int, int, int) ResultadoPartida
+        +getTabuleiro() float[][][]
+        +getResultado() ResultadoPartida
+        +getVencedora() Optional~Jogadora~
+        +getJogadoraAtual() Jogadora
+        +deveMoverPacoca() boolean
+        +destinosValidos(int, int) boolean[]
+        +getCasa(int, int) TipoCasa
+    }
+    class JogoPvP
+    class JogoIA {
+        -IA ia
+        +jogaRodadaPvIA(int, int, int, int) ResultadoPartida
+        +close()
+    }
+    class JogoTreinoP1
+    Jogo <|-- JogoPvP
+    Jogo <|-- JogoIA
+    JogoIA <|-- JogoTreinoP1
+
+    class Tabuleiro {
+        -float[][][] tabuleiro
+        -Peca pacoca
+        +jogar(int, int, int, int, int)
+        +destinosValidos(int, int) boolean[]
+        +getPacoca() Peca
+        +copiar(float[][][]) float[][][]$
+    }
+    class Peca {
+        ~int x
+        ~int y
+        +getX() int
+        +getY() int
+    }
+    class ChecadorVitoria {
+        +vencedora(Tabuleiro, Turno) Optional~Jogadora~
+    }
+
+    class Turno {
+        <<abstract>>
+        -EstadoTurno estadoTurno
+        +getJogadoraAtual() Jogadora
+        +deveMoverPaçoquinha() boolean
+        +avançarTurno()
+    }
+    class TurnoJogo
+    class TurnoTreino
+    Turno <|-- TurnoJogo
+    Turno <|-- TurnoTreino
+
+    class IA {
+        -OrtSession sessao
+        -double epsilon
+        +escolheJogada(Jogo) int[]
+        +mascaraOrigens(Jogo) boolean[]$
+        +setEpsilon(double)
+        +close()
+    }
+
+    class EstadoTurno {
+        <<enumeration>>
+        JOGADORA_2_MOVE_PECA
+        JOGADORA_1_MOVE_PACOQUINHA
+        JOGADORA_1_MOVE_PECA
+        JOGADORA_2_MOVE_PACOQUINHA
+        +proximo() EstadoTurno
+    }
+    class Jogadora {
+        <<enumeration>>
+        JOGADORA_1
+        JOGADORA_2
+        +camada() int
+        +oponente() Jogadora
+    }
+    class ResultadoPartida {
+        <<enumeration>>
+        EM_ANDAMENTO
+        VITORIA_JOGADORA_1
+        VITORIA_JOGADORA_2
+        +terminou() boolean
+    }
+    class TipoCasa {
+        <<enumeration>>
+        VAZIA
+        PACOQUINHA
+        JOGADORA_1
+        JOGADORA_2
+    }
+    class JogadaInvalidaException {
+        <<exception>>
+    }
+
+    class InterfaceGrafica {
+        -Jogo jogo
+        -clicar(int, int)
+        -executarJogadaIA()
+        +main(String[])$
+    }
+    class PainelTabuleiro
+    class CasaView
+
+    Jogo *-- Tabuleiro
+    Jogo *-- Turno
+    Jogo *-- ChecadorVitoria
+    Jogo --> ResultadoPartida
+    Jogo ..> TipoCasa
+    JogoIA o-- IA
+    IA ..> Jogo : lê o tabuleiro
+    Tabuleiro *-- Peca : pacoca
+    Tabuleiro ..> JogadaInvalidaException : lança
+    ChecadorVitoria ..> Tabuleiro
+    ChecadorVitoria ..> Turno
+    Turno --> EstadoTurno
+    EstadoTurno --> Jogadora
+    InterfaceGrafica --> Jogo
+    InterfaceGrafica *-- PainelTabuleiro
+    PainelTabuleiro *-- "25" CasaView
+```
+
+### Turn states
+
+Each round has four steps, stored in `EstadoTurno`. A game always starts with Player 2 moving a piece. The win check runs after every move, but a surrounded paçoquinha only ends the game after a piece move.
+
+```mermaid
+stateDiagram-v2
+    [*] --> J2_peca
+    J2_peca: Jogadora 2 move uma peça
+    J1_pacoca: Jogadora 1 move a paçoquinha
+    J1_peca: Jogadora 1 move uma peça
+    J2_pacoca: Jogadora 2 move a paçoquinha
+
+    J2_peca --> J1_pacoca
+    J1_pacoca --> J1_peca
+    J1_peca --> J2_pacoca
+    J2_pacoca --> J2_peca
+
+    J2_peca --> [*]: paçoquinha cercada ou em linha de chegada
+    J1_peca --> [*]: paçoquinha cercada ou em linha de chegada
+    J1_pacoca --> [*]: paçoquinha em linha de chegada
+    J2_pacoca --> [*]: paçoquinha em linha de chegada
+```
+
+### Activity: playing one move
+
+How a single move is processed by `Jogo.jogaRodadaPvP`, from move validation in `Tabuleiro.jogar` to the win check in `ChecadorVitoria.vencedora`. An invalid move throws `JogadaInvalidaException` and leaves the board and the turn unchanged, so the same player tries again.
+
+```mermaid
+flowchart TD
+    S([Jogadora escolhe origem e destino]) --> FIM{A partida já terminou?}
+    FIM -- sim --> RET([Devolve o resultado atual; nada muda])
+    FIM -- não --> CAM{Etapa do turno: mover a paçoquinha?}
+    CAM -- sim --> C0[Camada 0: paçoquinha]
+    CAM -- não --> C12[Camada da jogadora atual: 1 ou 2]
+    C0 --> V1
+    C12 --> V1
+
+    subgraph TAB [Tabuleiro.jogar: validação da jogada]
+        V1{Origem e destino<br/>dentro do tabuleiro 5×5?}
+        V1 -- sim --> V2{A origem tem uma peça<br/>dessa camada?}
+        V2 -- sim --> V3{O destino é diferente<br/>da origem?}
+        V3 -- sim --> V4{Linha reta ou<br/>diagonal de 45°?}
+        V4 -- sim --> U[Anda a partir da origem uma casa por vez<br/>nessa direção até a próxima casa<br/>estar fora do tabuleiro ou ocupada]
+        U --> V5{O destino é essa<br/>última casa livre?}
+        V5 -- sim --> MOV[Move a peça;<br/>se for a paçoquinha, atualiza sua posição]
+    end
+
+    V1 -- não --> ERR
+    V2 -- não --> ERR
+    V3 -- não --> ERR
+    V4 -- não --> ERR
+    V5 -- não --> ERR
+    ERR[[JogadaInvalidaException]] --> AGAIN([Mesma jogadora, mesma etapa: tenta de novo])
+
+    MOV --> W1
+
+    subgraph CHK [ChecadorVitoria.vencedora: checagem de vitória]
+        W1{Paçoquinha na linha 0?}
+        W1 -- não --> W2{Paçoquinha na linha 4?}
+        W2 -- não --> W3{Foi uma jogada<br/>da paçoquinha?}
+        W3 -- não --> W4{Há alguma casa livre<br/>ao redor da paçoquinha?}
+    end
+
+    W1 -- sim --> P1([Jogadora 1 vence])
+    W2 -- sim --> P2([Jogadora 2 vence])
+    W4 -- não --> PA([Vence quem acabou de jogar:<br/>a oponente não consegue mover a paçoquinha])
+    W3 -- sim --> NXT
+    W4 -- sim --> NXT
+    NXT[Turno.avançarTurno:<br/>EstadoTurno.proximo] --> S
+```
+
+### Sequence: a move against the AI
+
+What happens when the human player completes a move in a game against the AI. If the move doesn't end the game and Player 2 is next, the interface asks the AI to play on a background thread.
+
+```mermaid
+sequenceDiagram
+    actor Jogadora as Jogadora 1
+    participant UI as InterfaceGrafica
+    participant J as JogoIA
+    participant T as Tabuleiro
+    participant C as ChecadorVitoria
+    participant Tu as Turno
+    participant IA as IA
+
+    Jogadora->>UI: clica na origem e depois no destino
+    UI->>J: jogaRodadaPvIA(origem, destino)
+    J->>J: jogaRodadaPvP(origem, destino)
+    J->>T: jogar(origem, camada, destino)
+    alt jogada inválida
+        T-->>UI: JogadaInvalidaException
+        UI-->>Jogadora: "Movimento inválido"
+    else jogada válida
+        J->>C: vencedora(tabuleiro, turno)
+        C-->>J: Optional.empty()
+        J->>Tu: avançarTurno()
+        J-->>UI: EM_ANDAMENTO
+        loop enquanto for a vez da Jogadora 2 (SwingWorker)
+            UI->>J: jogaRodadaPvIA(0, 0, 0, 0)
+            J->>IA: escolheJogada(this)
+            IA->>IA: inferência ONNX, máscaras, sorteio
+            IA-->>J: origem e destino
+            J->>T: jogar(...)
+            J->>C: vencedora(tabuleiro, turno)
+            J->>Tu: avançarTurno()
+            J-->>UI: resultado
+        end
+        UI-->>Jogadora: tabuleiro atualizado
+    end
+```
+
+### Use cases
+
+Mermaid has no native use case diagram, so this one is drawn as a flowchart.
+
+```mermaid
+flowchart LR
+    H((Jogadora))
+    D((Desenvolvedor))
+    subgraph Jogo da Paçoquinha
+        UC1([Jogar partida entre duas pessoas])
+        UC2([Jogar contra a IA])
+        UC3([Iniciar nova partida])
+        UC4([Treinar a IA])
+        UC5([Exportar o modelo ONNX])
+    end
+    H --- UC1
+    H --- UC2
+    H --- UC3
+    D --- UC4
+    UC4 -. inclui .-> UC5
+    UC2 -. usa o modelo de .-> UC5
+```
+
+### Generating diagrams from the code with UMLDoclet
+
+[UMLDoclet](https://github.com/talsma-ict/umldoclet) adds a UML diagram for every class and package to the Javadoc. It is configured in the `uml` profile of `jogo/pom.xml`, so the normal build doesn't run it. To generate the diagrams:
+
+```bash
+mvn -P uml javadoc:javadoc -pl jogo
+```
+
+Open `jogo/target/reports/apidocs/index.html` to browse the documentation with the diagrams. The `.svg` images and `.puml` sources are saved next to each page; for example, `jogo/target/reports/apidocs/jogo/tipos_jogo/package.svg` shows the whole `tipos_jogo` package, and `package-dependencies.svg` shows the dependencies between packages.
 
 ## Tests
 
