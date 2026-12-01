@@ -12,6 +12,12 @@ import jogo.tipos_jogo.TipoCasa;
 
 /** Desenha uma casa do tabuleiro a partir do estado recebido; não conhece o jogo. */
 public class CasaView extends JButton {
+    private static final int RAIO_CANTOS = 14;
+    private static final int DESLOCAMENTO_BORDA_MOVIMENTO = 6;
+    private static final int TAMANHO_BORDA_MOVIMENTO = 13;
+    private static final int ALPHA_OBJETIVO = 40;
+    private static final int DIVISOR_FAIXA_OBJETIVO = 16;
+    private static final int TAMANHO_FONTE_MINIMO = 12;
     static final Color TEXTO = new Color(62, 48, 38);
     static final Color JOGADORA_1 = new Color(44, 112, 118);
     static final Color JOGADORA_2 = new Color(167, 70, 59);
@@ -80,19 +86,20 @@ public class CasaView extends JButton {
         } else {
             g.setColor(CASA_CLARA);
         }
-        g.fillRoundRect(0, 0, w, h, 14, 14);
+        g.fillRoundRect(0, 0, w, h, RAIO_CANTOS, RAIO_CANTOS);
         pintarObjetivo(g, w, h);
         if (ultimoMovimento) {
             g.setColor(ULTIMO_MOVIMENTO);
             g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
                     1, new float[] {6, 5}, 0));
-            g.drawRoundRect(6, 6, w - 13, h - 13, 10, 10);
+            g.drawRoundRect(DESLOCAMENTO_BORDA_MOVIMENTO, DESLOCAMENTO_BORDA_MOVIMENTO,
+                    w - TAMANHO_BORDA_MOVIMENTO, h - TAMANHO_BORDA_MOVIMENTO, 10, 10);
         }
         pintarPeca(g, w, h);
         if (selecionada || hasFocus()) {
             g.setColor(TEXTO);
             g.setStroke(new BasicStroke(3));
-            g.drawRoundRect(3, 3, w - 7, h - 7, 12, 12);
+        g.drawRoundRect(3, 3, w - 7, h - 7, 12, 12);
         }
         g.dispose();
     }
@@ -104,10 +111,10 @@ public class CasaView extends JButton {
         if (linha == 0) {
             cor = JOGADORA_1;
         }
-        g.setColor(new Color(cor.getRed(), cor.getGreen(), cor.getBlue(), 40));
-        g.fillRoundRect(0, 0, w, h, 14, 14);
+        g.setColor(new Color(cor.getRed(), cor.getGreen(), cor.getBlue(), ALPHA_OBJETIVO));
+        g.fillRoundRect(0, 0, w, h, RAIO_CANTOS, RAIO_CANTOS);
         g.setColor(cor);
-        int faixa = Math.max(4, h / 16);
+        int faixa = Math.max(4, h / DIVISOR_FAIXA_OBJETIVO);
         int posicaoFaixa = h - faixa - 2;
         if (linha == 0) {
             posicaoFaixa = 2;
@@ -128,7 +135,7 @@ public class CasaView extends JButton {
         }
         g.setColor(corPeca);
         if (peca == TipoCasa.PACOQUINHA) {
-            g.fillRoundRect(esquerda, topo, tamanho, tamanho, 14, 14);
+            g.fillRoundRect(esquerda, topo, tamanho, tamanho, RAIO_CANTOS, RAIO_CANTOS);
         } else {
             g.fillOval(esquerda, topo, tamanho, tamanho);
         }
@@ -139,7 +146,7 @@ public class CasaView extends JButton {
             texto = "2";
         }
         g.setColor(Color.WHITE);
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(12, tamanho / 3)));
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(TAMANHO_FONTE_MINIMO, tamanho / 3)));
         g.drawString(texto, (w - g.getFontMetrics().stringWidth(texto)) / 2,
                 (h - g.getFontMetrics().getHeight()) / 2 + g.getFontMetrics().getAscent());
     }
