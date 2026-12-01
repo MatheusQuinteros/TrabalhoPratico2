@@ -21,6 +21,14 @@ public enum EstadoTurno {
         return jogadora;
     }
 
+    public int numeroJogadora() {
+        return jogadora.numero();
+    }
+
+    public int camadaJogadora() {
+        return jogadora.camada();
+    }
+
     public boolean deveMoverPaçoquinha() {
         return moverPacoquinha;
     }

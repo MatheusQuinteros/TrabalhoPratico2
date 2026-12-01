@@ -9,8 +9,8 @@ public class ChecadorVitoria {
     private static final int LARGURA_VIZINHANCA = 3;
 
     public Optional<Jogadora> vencedora(Tabuleiro tabuleiro, Turno turno) {
-        int xPacoca = tabuleiro.getPacoca().getX();
-        int yPacoca = tabuleiro.getPacoca().getY();
+        int xPacoca = tabuleiro.getPacocaX();
+        int yPacoca = tabuleiro.getPacocaY();
 
         Optional<Jogadora> vencedoraNaBorda = vencedoraNaBorda(xPacoca);
         if (vencedoraNaBorda.isPresent()) return vencedoraNaBorda;

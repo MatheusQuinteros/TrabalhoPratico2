@@ -32,8 +32,17 @@ public class Tabuleiro {
         return pacoca;
     }
 
+    public int getPacocaX() {
+        return pacoca.getX();
+    }
+
+    public int getPacocaY() {
+        return pacoca.getY();
+    }
+
     public void jogar(int origemX, int origemY, int camada, int destinoX, int destinoY) {
-        validarPosicoes(origemX, origemY, camada, destinoX, destinoY);
+        validarCamada(camada);
+        validarCoordenadas(origemX, origemY, destinoX, destinoY);
         validarOrigem(origemX, origemY, camada);
 
         int deslocamentoX = destinoX - origemX;
@@ -61,14 +70,20 @@ public class Tabuleiro {
         }
     }
 
-    private void validarPosicoes(int origemX, int origemY, int camada, int destinoX, int destinoY) {
-        if (camada < 0 || camada >= CAMADAS
-                || origemX < 0 || origemX >= TAMANHO
-                || origemY < 0 || origemY >= TAMANHO
-                || destinoX < 0 || destinoX >= TAMANHO
-                || destinoY < 0 || destinoY >= TAMANHO) {
+    private void validarCamada(int camada) {
+        if (camada < 0 || camada >= CAMADAS) {
             throw new JogadaInvalidaException("A origem ou o destino está fora do tabuleiro.");
         }
+    }
+
+    private void validarCoordenadas(int origemX, int origemY, int destinoX, int destinoY) {
+        if (!coordenadaValida(origemX, origemY) || !coordenadaValida(destinoX, destinoY)) {
+            throw new JogadaInvalidaException("A origem ou o destino está fora do tabuleiro.");
+        }
+    }
+
+    private boolean coordenadaValida(int x, int y) {
+        return x >= 0 && x < TAMANHO && y >= 0 && y < TAMANHO;
     }
 
     private void validarOrigem(int origemX, int origemY, int camada) {

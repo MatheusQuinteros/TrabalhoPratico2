@@ -25,7 +25,7 @@ public abstract class Jogo {
 
         int camada = 0;
         if (!turno_jogo.deveMoverPaçoquinha()) {
-            camada = turno_jogo.getJogadoraAtual().camada();
+            camada = turno_jogo.camadaJogadoraAtual();
         }
         tabuleiro_jogo.jogar(origemX, origemY, camada, destinoX, destinoY);
 
@@ -60,7 +60,11 @@ public abstract class Jogo {
     }
 
     public int numeroJogadoraAtual() {
-        return turno_jogo.getJogadoraAtual().numero();
+        return turno_jogo.numeroJogadoraAtual();
+    }
+
+    public int camadaJogadoraAtual() {
+        return turno_jogo.camadaJogadoraAtual();
     }
 
     public boolean deveMoverPacoca() {

@@ -125,7 +125,7 @@ public class IA implements AutoCloseable {
         // mesma regra de camada usada em jogaRodadaPvP
         int camada = 0;
         if (!jogo.deveMoverPacoca()) {
-            camada = jogo.getJogadoraAtual().camada();
+            camada = jogo.camadaJogadoraAtual();
         }
         float[][][] tabuleiro = jogo.getTabuleiro();
         boolean[] mascara = new boolean[TAMANHO * TAMANHO];

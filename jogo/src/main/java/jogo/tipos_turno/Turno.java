@@ -13,6 +13,14 @@ public abstract class Turno {
         return estadoTurno.jogadora();
     }
 
+    public int numeroJogadoraAtual() {
+        return estadoTurno.numeroJogadora();
+    }
+
+    public int camadaJogadoraAtual() {
+        return estadoTurno.camadaJogadora();
+    }
+
     public boolean deveMoverPaçoquinha() {
         return estadoTurno.deveMoverPaçoquinha();
     }
