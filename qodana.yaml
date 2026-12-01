@@ -1,0 +1,108 @@
+version: "1.0"
+
+linter: qodana-jvm-community
+
+profile:
+  base:
+    name: qodana.recommended
+  inspections:
+    - inspection: NestingDepth
+      enabled: true
+      options:
+        m_limit: 2
+    - inspection: ParametersPerMethod
+      enabled: true
+      options:
+        m_limit: 4
+    - inspection: ParametersPerConstructor
+      enabled: true
+      options:
+        m_limit: 4
+    - inspection: ClassInheritanceDepth
+      enabled: true
+      options:
+        m_limit: 3
+    - inspection: StaticNonFinalField
+      enabled: true
+      options:
+        ignoreNonPublicFields: false
+
+include:
+  - name: LocalVariableNamingConvention
+  - name: ParameterNamingConvention
+  - name: FieldNamingConvention
+  - name: NewMethodNamingConvention
+  - name: NewClassNamingConvention
+  - name: QuestionableName
+  - name: MagicNumber
+  - name: DuplicateStringLiteralInspection
+  - name: NonCommentSourceStatements
+  - name: CyclomaticComplexity
+  - name: MethodWithMultipleLoops
+  - name: ExtractMethodRecommender
+  - name: CommentedOutCode
+  - name: MismatchedJavadocCode
+  - name: BooleanParameter
+  - name: PublicStaticCollectionField
+  - name: PublicField
+  - name: ClassCanBeRecord
+  - name: AssignmentOrReturnOfFieldWithMutableType
+  - name: FieldMayBeFinal
+  - name: CatchMayIgnoreException
+  - name: ThrowablePrintStackTrace
+  - name: TooBroadCatch
+  - name: CatchGenericClass
+  - name: ReturnNull
+  - name: ExceptionFromCatchWhichDoesntWrap
+  - name: NewExceptionWithoutArguments
+  - name: ThrowCaughtLocally
+  - name: DuplicatedCode
+  - name: DuplicateExpressions
+  - name: DuplicateBranchesInSwitch
+  - name: MethodCount
+  - name: FieldCount
+  - name: ClassComplexity
+  - name: ClassCoupling
+  - name: FeatureEnvy
+  - name: LawOfDemeter
+  - name: DeclareCollectionAsInterface
+  - name: TypeMayBeWeakened
+  - name: SwitchStatementWithTooManyBranches
+  - name: IfStatementWithTooManyBranches
+  - name: InstanceofChain
+  - name: ClassWithTooManyDependents
+  - name: ExtendsConcreteCollection
+  - name: ExtendsUtilityClass
+  - name: StaticInheritance
+  - name: RefusedBequest
+  - name: ProtectedField
+  - name: unused
+  - name: UNUSED_IMPORT
+  - name: EmptyMethod
+  - name: SameParameterValue
+  - name: UnusedReturnValue
+  - name: AbstractClassNeverImplemented
+  - name: InterfaceNeverImplemented
+  - name: AbstractClassWithOnlyOneDirectInheritor
+  - name: InterfaceWithOnlyOneDirectInheritor
+  - name: AbstractClassWithoutAbstractMethods
+  - name: MethodParameterNamingConvention
+  - name: OverlyLongMethod
+  - name: OverlyNestedMethod
+  - name: OverlyComplexMethod
+  - name: MethodWithTooManyParameters
+  - name: ConstructorWithTooManyParameters
+  - name: CallToPrintStackTrace
+  - name: OverlyBroadCatchBlock
+  - name: ProhibitedExceptionCaught
+  - name: ReturnOfNull
+  - name: ThrowInsideCatchBlockWhichIgnoresCaughtException
+  - name: ClassWithTooManyMethods
+  - name: ClassWithTooManyFields
+  - name: OverlyComplexClass
+  - name: OverlyCoupledClass
+  - name: CollectionDeclaredAsConcreteClass
+  - name: ChainOfInstanceofChecks
+  - name: ClassExtendsConcreteCollection
+  - name: MethodDoesntCallSuperMethod
+  - name: ClassTooDeepInInheritanceTree

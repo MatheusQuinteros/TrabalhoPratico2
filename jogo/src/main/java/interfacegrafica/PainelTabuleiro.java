@@ -10,12 +10,14 @@ import jogo.tipos_jogo.Jogo;
 /** Grade 5x5 de casas; repassa os cliques e redesenha a partir do estado do jogo. */
 public class PainelTabuleiro extends JPanel {
     private static final int TAMANHO = 5;
+    private static final int ESPACAMENTO_CASAS = 6;
+    private static final int DIMENSAO_PREFERIDA = 480;
     private final CasaView[][] casas = new CasaView[TAMANHO][TAMANHO];
 
     PainelTabuleiro(BiConsumer<Integer, Integer> aoClicar) {
-        super(new GridLayout(TAMANHO, TAMANHO, 6, 6));
+        super(new GridLayout(TAMANHO, TAMANHO, ESPACAMENTO_CASAS, ESPACAMENTO_CASAS));
         setOpaque(false);
-        setPreferredSize(new Dimension(480, 480));
+        setPreferredSize(new Dimension(DIMENSAO_PREFERIDA, DIMENSAO_PREFERIDA));
         for (int x = 0; x < TAMANHO; x++) {
             for (int y = 0; y < TAMANHO; y++) {
                 final int linha = x;

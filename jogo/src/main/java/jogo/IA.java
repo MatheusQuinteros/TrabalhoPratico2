@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.random.RandomGenerator;
 import java.util.Random;
 
 import ai.onnxruntime.OnnxTensor;
@@ -21,7 +22,7 @@ public class IA implements AutoCloseable {
 
     private final OrtEnvironment ambiente;
     private final OrtSession sessao;
-    private final Random aleatorio = new Random();
+    private final RandomGenerator aleatorio = new Random();
     private double epsilon = 0; // chance de jogar aleatoriamente; 0 fora do treino
 
     public IA() throws OrtException {
@@ -41,7 +42,9 @@ public class IA implements AutoCloseable {
             }
             return entrada.readAllBytes();
         } catch (IOException e) {
-            throw new OrtException("Erro ao ler o modelo embutido: " + e.getMessage());
+            OrtException erro = new OrtException("Erro ao ler o modelo embutido: " + e.getMessage());
+            erro.initCause(e);
+            throw erro;
         }
     }
 
