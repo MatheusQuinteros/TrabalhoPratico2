@@ -8,6 +8,9 @@ public class Tabuleiro {
 
     public static final int TAMANHO = 5;
     public static final int CAMADAS = 3;
+    private static final int LARGURA_VIZINHANCA = 3;
+    private static final int DESLOCAMENTO_INICIAL = -1;
+    private static final int DIRECOES_COM_CENTRO = LARGURA_VIZINHANCA * LARGURA_VIZINHANCA;
 
     public Tabuleiro(){
         // Inicia o tabuleiro com as peças em seus locais iniciais
@@ -15,13 +18,8 @@ public class Tabuleiro {
 
         this.pacoca = new Peca(2,2);
 
-        for(int i = 0; i < TAMANHO; i++){ // peças jogador 1
-            tabuleiro[1][0][i] = 1;
-        }
-
-        for(int i = 0; i < TAMANHO; i++){ // peças jogador 1
-            tabuleiro[2][4][i] = 1;
-        }
+        java.util.Arrays.fill(tabuleiro[1][0], 1f);
+        java.util.Arrays.fill(tabuleiro[2][TAMANHO - 1], 1f);
 
         tabuleiro[0][2][2] = 1; // paçoca
     }
@@ -35,28 +33,13 @@ public class Tabuleiro {
     }
 
     public void jogar(int origemX, int origemY, int camada, int destinoX, int destinoY) {
-        if (camada < 0 || camada >= CAMADAS
-                || origemX < 0 || origemX >= TAMANHO
-                || origemY < 0 || origemY >= TAMANHO
-                || destinoX < 0 || destinoX >= TAMANHO
-                || destinoY < 0 || destinoY >= TAMANHO) {
-            throw new JogadaInvalidaException("A origem ou o destino está fora do tabuleiro.");
-        }
-
-        if (tabuleiro[camada][origemX][origemY] != 1) {
-            throw new JogadaInvalidaException("A origem não contém a peça que deve ser movida.");
-        }
+        validarPosicoes(origemX, origemY, camada, destinoX, destinoY);
+        validarOrigem(origemX, origemY, camada);
 
         int deslocamentoX = destinoX - origemX;
         int deslocamentoY = destinoY - origemY;
 
-        if (deslocamentoX == 0 && deslocamentoY == 0) {
-            throw new JogadaInvalidaException("A peça precisa sair da casa de origem.");
-        }
-        if (deslocamentoX != 0 && deslocamentoY != 0
-                && Math.abs(deslocamentoX) != Math.abs(deslocamentoY)) {
-            throw new JogadaInvalidaException("A peça só pode se mover em linha reta ou na diagonal.");
-        }
+        validarDirecao(deslocamentoX, deslocamentoY);
 
         int[] ultima = ultimaCasaLivre(origemX, origemY,
                 Integer.signum(deslocamentoX), Integer.signum(deslocamentoY));
@@ -78,17 +61,42 @@ public class Tabuleiro {
         }
     }
 
+    private void validarPosicoes(int origemX, int origemY, int camada, int destinoX, int destinoY) {
+        if (camada < 0 || camada >= CAMADAS
+                || origemX < 0 || origemX >= TAMANHO
+                || origemY < 0 || origemY >= TAMANHO
+                || destinoX < 0 || destinoX >= TAMANHO
+                || destinoY < 0 || destinoY >= TAMANHO) {
+            throw new JogadaInvalidaException("A origem ou o destino está fora do tabuleiro.");
+        }
+    }
+
+    private void validarOrigem(int origemX, int origemY, int camada) {
+        if (tabuleiro[camada][origemX][origemY] != 1) {
+            throw new JogadaInvalidaException("A origem não contém a peça que deve ser movida.");
+        }
+    }
+
+    private void validarDirecao(int deslocamentoX, int deslocamentoY) {
+        if (deslocamentoX == 0 && deslocamentoY == 0) {
+            throw new JogadaInvalidaException("A peça precisa sair da casa de origem.");
+        }
+        if (deslocamentoX != 0 && deslocamentoY != 0
+                && Math.abs(deslocamentoX) != Math.abs(deslocamentoY)) {
+            throw new JogadaInvalidaException("A peça só pode se mover em linha reta ou na diagonal.");
+        }
+    }
+
     public boolean[] destinosValidos(int origemX, int origemY) {
         // Índice linear linha * TAMANHO + coluna, igual ao usado no treino em Python
         boolean[] destinos = new boolean[TAMANHO * TAMANHO];
-        for (int passoX = -1; passoX <= 1; passoX++) {
-            for (int passoY = -1; passoY <= 1; passoY++) {
-                if (passoX == 0 && passoY == 0) continue;
-
-                int[] ultima = ultimaCasaLivre(origemX, origemY, passoX, passoY);
-                if (ultima[0] != origemX || ultima[1] != origemY) {
-                    destinos[ultima[0] * TAMANHO + ultima[1]] = true;
-                }
+        for (int direcao = 0; direcao < DIRECOES_COM_CENTRO; direcao++) {
+            int passoX = direcao / LARGURA_VIZINHANCA + DESLOCAMENTO_INICIAL;
+            int passoY = direcao % LARGURA_VIZINHANCA + DESLOCAMENTO_INICIAL;
+            if (passoX == 0 && passoY == 0) continue;
+            int[] ultima = ultimaCasaLivre(origemX, origemY, passoX, passoY);
+            if (ultima[0] != origemX || ultima[1] != origemY) {
+                destinos[ultima[0] * TAMANHO + ultima[1]] = true;
             }
         }
         return destinos;
@@ -108,16 +116,7 @@ public class Tabuleiro {
                 break;
             }
 
-            boolean ocupada = false;
-            for (int c = 0; c < CAMADAS; c++) {
-                if (tabuleiro[c][proximoX][proximoY] != 0) {
-                    ocupada = true;
-                    break;
-                }
-            }
-            if (ocupada) {
-                break;
-            }
+            if (casaOcupada(proximoX, proximoY)) break;
 
             ultimoX = proximoX;
             ultimoY = proximoY;
@@ -125,19 +124,28 @@ public class Tabuleiro {
 
         return new int[]{ultimoX, ultimoY};
     }
+
+    private boolean casaOcupada(int x, int y) {
+        for (int camada = 0; camada < CAMADAS; camada++) {
+            if (tabuleiro[camada][x][y] != 0) return true;
+        }
+        return false;
+    }
     
     public static float[][][] copiar(float[][][] original) {
         // copia o tabuleiro para não alterar o original
         float[][][] copia = new float[original.length][][];
-    
-        for (int c = 0; c < original.length; c++) {
-            copia[c] = new float[original[c].length][];
-    
-            for (int l = 0; l < original[c].length; l++) {
-                copia[c][l] = original[c][l].clone();
-            }
+        for (int camada = 0; camada < original.length; camada++) {
+            copia[camada] = copiarCamada(original[camada]);
         }
-    
+        return copia;
+    }
+
+    private static float[][] copiarCamada(float[][] original) {
+        float[][] copia = new float[original.length][];
+        for (int linha = 0; linha < original.length; linha++) {
+            copia[linha] = original[linha].clone();
+        }
         return copia;
     }
 }
