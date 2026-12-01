@@ -163,16 +163,23 @@ public class IA implements AutoCloseable {
         }
 
         // subtrai o máximo antes do exp para evitar overflow
+        double[] probabilidades = calculaProbabilidades(logits, maximo);
+        return escolheIndice(probabilidades);
+    }
+
+    private static double[] calculaProbabilidades(float[] logits, float maximo) {
         double[] probabilidades = new double[logits.length];
-        double soma = 0;
         for (int i = 0; i < logits.length; i++) {
             probabilidades[i] = Math.exp(logits[i] - maximo);
-            soma += probabilidades[i];
         }
+        return probabilidades;
+    }
 
+    private int escolheIndice(double[] probabilidades) {
+        double soma = somaProbabilidades(probabilidades);
         double sorteio = aleatorio.nextDouble() * soma;
         int ultimoValido = -1;
-        for (int i = 0; i < logits.length; i++) {
+        for (int i = 0; i < probabilidades.length; i++) {
             if (probabilidades[i] == 0) continue;
             ultimoValido = i;
             sorteio -= probabilidades[i];
@@ -182,6 +189,12 @@ public class IA implements AutoCloseable {
             return ultimoValido;
         }
         throw new IllegalStateException("Não foi possível selecionar uma jogada válida.");
+    }
+
+    private static double somaProbabilidades(double[] probabilidades) {
+        double soma = 0;
+        for (double probabilidade : probabilidades) soma += probabilidade;
+        return soma;
     }
 
     @Override
