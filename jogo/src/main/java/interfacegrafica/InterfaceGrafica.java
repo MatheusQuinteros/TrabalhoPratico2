@@ -98,14 +98,7 @@ public class InterfaceGrafica extends JPanel {
         if (pensando || jogo.getResultado().terminou()) return;
         if (jogo instanceof JogoIA && jogo.getJogadoraAtual() != Jogadora.JOGADORA_1) return;
 
-        TipoCasa casaSelecionavel = TipoCasa.PACOQUINHA;
-        if (!jogo.deveMoverPacoca()) {
-            if (jogo.getJogadoraAtual() == Jogadora.JOGADORA_1) {
-                casaSelecionavel = TipoCasa.JOGADORA_1;
-            } else {
-                casaSelecionavel = TipoCasa.JOGADORA_2;
-            }
-        }
+        TipoCasa casaSelecionavel = casaSelecionavel();
         if (origem != null && origem[0] == x && origem[1] == y) {
             origem = null;
             orientar();
@@ -113,40 +106,54 @@ public class InterfaceGrafica extends JPanel {
             origem = new int[] {x, y};
             mensagem.setText("Agora clique na última casa livre da direção desejada.");
         } else if (origem == null) {
-            if (jogo.deveMoverPacoca()) {
-                mensagem.setText("Selecione a paçoquinha dourada.");
-            } else {
-                mensagem.setText("Selecione uma peça da jogadora " + jogo.getJogadoraAtual().numero() + ".");
-            }
+            avisarSelecaoInvalida();
         } else {
-            boolean jogadaAplicada = false;
-            try {
-                if (jogo instanceof JogoIA jogoIA) {
-                    jogoIA.jogaRodadaPvIA(origem[0], origem[1], x, y);
-                } else {
-                    jogo.jogaRodadaPvP(origem[0], origem[1], x, y);
-                }
-                jogadaAplicada = true;
-            } catch (OrtException ex) {
-                mensagem.setText("Não foi possível executar a IA: " + ex.getMessage());
-                atualizar();
-                return;
-            } catch (JogadaInvalidaException ex) {
-                mensagem.setText("Movimento inválido. Escolha outro destino.");
-            }
-            if (jogadaAplicada) {
-                ultimoMovimento = new int[] {origem[0], origem[1], x, y};
-                origem = null;
-                if (jogo.getResultado().terminou()) {
-                    mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
-                } else if (jogo instanceof JogoIA && jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
-                    executarJogadaIA();
-                } else {
-                    orientar();
-                }
-            }
+            if (aplicarJogada(x, y)) finalizarJogada(x, y);
         }
         atualizar();
+    }
+
+    private TipoCasa casaSelecionavel() {
+        if (jogo.deveMoverPacoca()) return TipoCasa.PACOQUINHA;
+        return jogo.getJogadoraAtual() == Jogadora.JOGADORA_1
+                ? TipoCasa.JOGADORA_1 : TipoCasa.JOGADORA_2;
+    }
+
+    private void avisarSelecaoInvalida() {
+        if (jogo.deveMoverPacoca()) {
+            mensagem.setText("Selecione a paçoquinha dourada.");
+        } else {
+            mensagem.setText("Selecione uma peça da jogadora " + jogo.getJogadoraAtual().numero() + ".");
+        }
+    }
+
+    private boolean aplicarJogada(int x, int y) {
+        try {
+            if (jogo instanceof JogoIA jogoIA) {
+                jogoIA.jogaRodadaPvIA(origem[0], origem[1], x, y);
+            } else {
+                jogo.jogaRodadaPvP(origem[0], origem[1], x, y);
+            }
+            return true;
+        } catch (OrtException ex) {
+            mensagem.setText("Não foi possível executar a IA: " + ex.getMessage());
+            return false;
+        } catch (JogadaInvalidaException ex) {
+            mensagem.setText("Movimento inválido. Escolha outro destino.");
+            return false;
+        }
+    }
+
+    private void finalizarJogada(int x, int y) {
+        ultimoMovimento = new int[] {origem[0], origem[1], x, y};
+        origem = null;
+        if (jogo.getResultado().terminou()) {
+            mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
+        } else if (jogo instanceof JogoIA && jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
+            executarJogadaIA();
+        } else {
+            orientar();
+        }
     }
 
     private void orientar() {

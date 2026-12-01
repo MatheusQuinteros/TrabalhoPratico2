@@ -97,11 +97,7 @@ public class IA implements AutoCloseable {
         float[] entrada = new float[ENTRADAS];
         int i = 0;
         for (float[][] camada : tabuleiro) {
-            for (float[] linha : camada) {
-                for (float casa : linha) {
-                    entrada[i++] = casa;
-                }
-            }
+            i = adicionaCamada(entrada, i, camada);
         }
         if (jogo.deveMoverPacoca()) {
             entrada[i] = 1f;
@@ -109,6 +105,20 @@ public class IA implements AutoCloseable {
             entrada[i] = 0f;
         }
         return entrada;
+    }
+
+    private static int adicionaCamada(float[] entrada, int indiceInicial, float[][] camada) {
+        int indice = indiceInicial;
+        for (float[] linha : camada) {
+            indice = adicionaLinha(entrada, indice, linha);
+        }
+        return indice;
+    }
+
+    private static int adicionaLinha(float[] entrada, int indiceInicial, float[] linha) {
+        int indice = indiceInicial;
+        for (float casa : linha) entrada[indice++] = casa;
+        return indice;
     }
 
     public static boolean[] mascaraOrigens(Jogo jogo) {
@@ -120,19 +130,22 @@ public class IA implements AutoCloseable {
         float[][][] tabuleiro = jogo.getTabuleiro();
         boolean[] mascara = new boolean[TAMANHO * TAMANHO];
 
-        for (int linha = 0; linha < TAMANHO; linha++) {
-            for (int coluna = 0; coluna < TAMANHO; coluna++) {
-                if (tabuleiro[camada][linha][coluna] != 1) continue;
-
-                for (boolean destino : jogo.destinosValidos(linha, coluna)) {
-                    if (destino) {
-                        mascara[linha * TAMANHO + coluna] = true;
-                        break;
-                    }
-                }
+        for (int posicao = 0; posicao < mascara.length; posicao++) {
+            int linha = posicao / TAMANHO;
+            int coluna = posicao % TAMANHO;
+            if (tabuleiro[camada][linha][coluna] == 1
+                    && temDestinoValido(jogo.destinosValidos(linha, coluna))) {
+                mascara[posicao] = true;
             }
         }
         return mascara;
+    }
+
+    private static boolean temDestinoValido(boolean[] destinos) {
+        for (boolean destino : destinos) {
+            if (destino) return true;
+        }
+        return false;
     }
 
     private static void aplicaMascara(float[] logits, boolean[] mascara) {
