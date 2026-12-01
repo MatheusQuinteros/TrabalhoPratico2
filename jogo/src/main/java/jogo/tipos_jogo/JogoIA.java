@@ -18,7 +18,7 @@ public class JogoIA extends Jogo implements AutoCloseable {
     }
 
     public ResultadoPartida jogaRodadaPvIA(int origemX, int origemY, int destinoX, int destinoY) throws OrtException {
-        if (getResultado().terminou()) return getResultado();
+        if (terminou()) return getResultado();
 
         // A jogadora 1 é humana; a IA controla a jogadora 2.
         int[] jogada;

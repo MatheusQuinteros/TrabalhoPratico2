@@ -95,22 +95,39 @@ public class InterfaceGrafica extends JPanel {
     }
 
     private void clicar(int x, int y) {
-        if (pensando || jogo.getResultado().terminou()) return;
+        if (pensando || jogo.terminou()) return;
         if (jogo instanceof JogoIA && jogo.getJogadoraAtual() != Jogadora.JOGADORA_1) return;
 
-        TipoCasa casaSelecionavel = casaSelecionavel();
-        if (origem != null && origem[0] == x && origem[1] == y) {
-            origem = null;
-            orientar();
-        } else if (jogo.getCasa(x, y) == casaSelecionavel) {
-            origem = new int[] {x, y};
-            mensagem.setText("Agora clique na última casa livre da direção desejada.");
-        } else if (origem == null) {
-            avisarSelecaoInvalida();
-        } else {
-            if (aplicarJogada(x, y)) finalizarJogada(x, y);
+        if (processarSelecao(x, y, casaSelecionavel())) {
+            atualizar();
+            return;
         }
+        if (aplicarJogada(x, y)) finalizarJogada(x, y);
         atualizar();
+    }
+
+    private boolean processarSelecao(int x, int y, TipoCasa casaSelecionavel) {
+        if (clicouNaOrigem(x, y)) return true;
+        if (selecionarCasa(x, y, casaSelecionavel)) return true;
+        if (origem == null) {
+            avisarSelecaoInvalida();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean clicouNaOrigem(int x, int y) {
+        if (origem == null || origem[0] != x || origem[1] != y) return false;
+        origem = null;
+        orientar();
+        return true;
+    }
+
+    private boolean selecionarCasa(int x, int y, TipoCasa casaSelecionavel) {
+        if (jogo.getCasa(x, y) != casaSelecionavel) return false;
+        origem = new int[] {x, y};
+        mensagem.setText("Agora clique na última casa livre da direção desejada.");
+        return true;
     }
 
     private TipoCasa casaSelecionavel() {
@@ -123,7 +140,7 @@ public class InterfaceGrafica extends JPanel {
         if (jogo.deveMoverPacoca()) {
             mensagem.setText("Selecione a paçoquinha dourada.");
         } else {
-            mensagem.setText("Selecione uma peça da jogadora " + jogo.getJogadoraAtual().numero() + ".");
+            mensagem.setText("Selecione uma peça da jogadora " + jogo.numeroJogadoraAtual() + ".");
         }
     }
 
@@ -147,7 +164,7 @@ public class InterfaceGrafica extends JPanel {
     private void finalizarJogada(int x, int y) {
         ultimoMovimento = new int[] {origem[0], origem[1], x, y};
         origem = null;
-        if (jogo.getResultado().terminou()) {
+        if (jogo.terminou()) {
             mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
         } else if (jogo instanceof JogoIA && jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
             executarJogadaIA();
@@ -174,7 +191,7 @@ public class InterfaceGrafica extends JPanel {
         } else {
             turno.setForeground(CasaView.JOGADORA_2);
         }
-        if (jogo.getResultado().terminou()) {
+        if (jogo.terminou()) {
             turno.setText("Jogadora " + jogadora.numero() + " venceu!");
         } else {
             String prefixo = "Vez da jogadora " + jogadora.numero() + " · ";
@@ -192,7 +209,7 @@ public class InterfaceGrafica extends JPanel {
 
     private void reiniciar(boolean contraIA) {
         if (pensando) return;
-        if (!jogo.getResultado().terminou() && JOptionPane.showConfirmDialog(this,
+        if (!jogo.terminou() && JOptionPane.showConfirmDialog(this,
                 "Iniciar uma nova partida? O progresso atual será perdido.", TITULO_NOVA_PARTIDA,
                 JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         if (jogo instanceof JogoIA jogoIA) {
@@ -224,7 +241,7 @@ public class InterfaceGrafica extends JPanel {
     }
 
     private void executarJogadaIA() {
-        if (!(jogo instanceof JogoIA jogoIA) || pensando || jogo.getResultado().terminou()) return;
+        if (!(jogo instanceof JogoIA jogoIA) || pensando || jogo.terminou()) return;
         pensando = true;
         origem = null;
         atualizar();
@@ -239,7 +256,7 @@ public class InterfaceGrafica extends JPanel {
                 pensando = false;
                 try {
                     get();
-                    if (jogo.getResultado().terminou()) {
+                    if (jogo.terminou()) {
                         mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
                     } else if (jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
                         atualizar();

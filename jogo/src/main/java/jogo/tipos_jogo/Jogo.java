@@ -25,7 +25,7 @@ public abstract class Jogo {
 
         int camada = 0;
         if (!turno_jogo.deveMoverPaçoquinha()) {
-            camada = turno_jogo.getJogadoraAtual().camada();
+            camada = turno_jogo.camadaJogadoraAtual();
         }
         tabuleiro_jogo.jogar(origemX, origemY, camada, destinoX, destinoY);
 
@@ -47,12 +47,24 @@ public abstract class Jogo {
         return resultado;
     }
 
+    public boolean terminou() {
+        return resultado.terminou();
+    }
+
     public Optional<Jogadora> getVencedora() {
         return resultado.vencedora();
     }
 
     public Jogadora getJogadoraAtual() {
         return turno_jogo.getJogadoraAtual();
+    }
+
+    public int numeroJogadoraAtual() {
+        return turno_jogo.numeroJogadoraAtual();
+    }
+
+    public int camadaJogadoraAtual() {
+        return turno_jogo.camadaJogadoraAtual();
     }
 
     public boolean deveMoverPacoca() {
@@ -66,11 +78,9 @@ public abstract class Jogo {
     public TipoCasa getCasa(int linha, int coluna) {
         float[][][] casas = tabuleiro_jogo.getTabuleiro();
         for (int camada = 0; camada < Tabuleiro.CAMADAS; camada++) {
-            if (casas[camada][linha][coluna] != 0) {
-                if (camada == 0) return TipoCasa.PACOQUINHA;
-                if (camada == 1) return TipoCasa.JOGADORA_1;
-                return TipoCasa.JOGADORA_2;
-            }
+            if (casas[camada][linha][coluna] == 0) continue;
+            if (camada == 0) return TipoCasa.PACOQUINHA;
+            return camada == 1 ? TipoCasa.JOGADORA_1 : TipoCasa.JOGADORA_2;
         }
         return TipoCasa.VAZIA;
     }
