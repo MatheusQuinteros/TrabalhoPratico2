@@ -15,6 +15,9 @@ public class CasaView extends JButton {
     private static final int RAIO_CANTOS = 14;
     private static final int DESLOCAMENTO_BORDA_MOVIMENTO = 6;
     private static final int TAMANHO_BORDA_MOVIMENTO = 13;
+    private static final int DESLOCAMENTO_BORDA_SELECAO = 3;
+    private static final int TAMANHO_BORDA_SELECAO = 7;
+    private static final int RAIO_CANTOS_SELECAO = 12;
     private static final int ALPHA_OBJETIVO = 40;
     private static final int DIVISOR_FAIXA_OBJETIVO = 16;
     private static final int TAMANHO_FONTE_MINIMO = 12;
@@ -99,7 +102,9 @@ public class CasaView extends JButton {
         if (selecionada || hasFocus()) {
             g.setColor(TEXTO);
             g.setStroke(new BasicStroke(3));
-        g.drawRoundRect(3, 3, w - 7, h - 7, 12, 12);
+            g.drawRoundRect(DESLOCAMENTO_BORDA_SELECAO, DESLOCAMENTO_BORDA_SELECAO,
+                    w - TAMANHO_BORDA_SELECAO, h - TAMANHO_BORDA_SELECAO,
+                    RAIO_CANTOS_SELECAO, RAIO_CANTOS_SELECAO);
         }
         g.dispose();
     }
