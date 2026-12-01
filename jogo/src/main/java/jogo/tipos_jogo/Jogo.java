@@ -65,7 +65,7 @@ public abstract class Jogo {
 
     public TipoCasa getCasa(int linha, int coluna) {
         float[][][] casas = tabuleiro_jogo.getTabuleiro();
-        for (int camada = 0; camada < tabuleiro_jogo.CAMADAS; camada++) {
+        for (int camada = 0; camada < Tabuleiro.CAMADAS; camada++) {
             if (casas[camada][linha][coluna] != 0) {
                 if (camada == 0) return TipoCasa.PACOQUINHA;
                 if (camada == 1) return TipoCasa.JOGADORA_1;

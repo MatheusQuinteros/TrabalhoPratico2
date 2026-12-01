@@ -10,11 +10,11 @@ public enum EstadoTurno {
     JOGADORA_2_MOVE_PACOQUINHA(Jogadora.JOGADORA_2, true);
 
     private final Jogadora jogadora;
-    private final boolean moverPaçoquinha;
+    private final boolean moverPacoquinha;
 
-    EstadoTurno(Jogadora jogadora, boolean moverPaçoquinha) {
+    EstadoTurno(Jogadora jogadora, boolean moverPacoquinha) {
         this.jogadora = jogadora;
-        this.moverPaçoquinha = moverPaçoquinha;
+        this.moverPacoquinha = moverPacoquinha;
     }
 
     public Jogadora jogadora() {
@@ -22,7 +22,7 @@ public enum EstadoTurno {
     }
 
     public boolean deveMoverPaçoquinha() {
-        return moverPaçoquinha;
+        return moverPacoquinha;
     }
 
     public EstadoTurno proximo() {

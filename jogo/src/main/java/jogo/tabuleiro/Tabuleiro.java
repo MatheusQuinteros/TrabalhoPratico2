@@ -3,11 +3,11 @@ package jogo.tabuleiro;
 import jogo.tipos_jogo.JogadaInvalidaException;
 
 public class Tabuleiro {
-    private float[][][] tabuleiro; //float pois é mais prática a conversão para tensor no pytorch
+    private final float[][][] tabuleiro; //float pois é mais prática a conversão para tensor no pytorch
     private Peca pacoca;
 
-    public final int TAMANHO = 5;
-    public final int CAMADAS = 3;
+    public static final int TAMANHO = 5;
+    public static final int CAMADAS = 3;
 
     public Tabuleiro(){
         // Inicia o tabuleiro com as peças em seus locais iniciais

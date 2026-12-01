@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.random.RandomGenerator;
 import java.util.Random;
 
 import ai.onnxruntime.OnnxTensor;
@@ -21,7 +22,7 @@ public class IA implements AutoCloseable {
 
     private final OrtEnvironment ambiente;
     private final OrtSession sessao;
-    private final Random aleatorio = new Random();
+    private final RandomGenerator aleatorio = new Random();
     private double epsilon = 0; // chance de jogar aleatoriamente; 0 fora do treino
 
     public IA() throws OrtException {
@@ -41,7 +42,9 @@ public class IA implements AutoCloseable {
             }
             return entrada.readAllBytes();
         } catch (IOException e) {
-            throw new OrtException("Erro ao ler o modelo embutido: " + e.getMessage());
+            OrtException erro = new OrtException("Erro ao ler o modelo embutido: " + e.getMessage());
+            erro.initCause(e);
+            throw erro;
         }
     }
 
@@ -94,11 +97,7 @@ public class IA implements AutoCloseable {
         float[] entrada = new float[ENTRADAS];
         int i = 0;
         for (float[][] camada : tabuleiro) {
-            for (float[] linha : camada) {
-                for (float casa : linha) {
-                    entrada[i++] = casa;
-                }
-            }
+            i = adicionaCamada(entrada, i, camada);
         }
         if (jogo.deveMoverPacoca()) {
             entrada[i] = 1f;
@@ -106,6 +105,20 @@ public class IA implements AutoCloseable {
             entrada[i] = 0f;
         }
         return entrada;
+    }
+
+    private static int adicionaCamada(float[] entrada, int indiceInicial, float[][] camada) {
+        int indice = indiceInicial;
+        for (float[] linha : camada) {
+            indice = adicionaLinha(entrada, indice, linha);
+        }
+        return indice;
+    }
+
+    private static int adicionaLinha(float[] entrada, int indiceInicial, float[] linha) {
+        int indice = indiceInicial;
+        for (float casa : linha) entrada[indice++] = casa;
+        return indice;
     }
 
     public static boolean[] mascaraOrigens(Jogo jogo) {
@@ -117,19 +130,22 @@ public class IA implements AutoCloseable {
         float[][][] tabuleiro = jogo.getTabuleiro();
         boolean[] mascara = new boolean[TAMANHO * TAMANHO];
 
-        for (int linha = 0; linha < TAMANHO; linha++) {
-            for (int coluna = 0; coluna < TAMANHO; coluna++) {
-                if (tabuleiro[camada][linha][coluna] != 1) continue;
-
-                for (boolean destino : jogo.destinosValidos(linha, coluna)) {
-                    if (destino) {
-                        mascara[linha * TAMANHO + coluna] = true;
-                        break;
-                    }
-                }
+        for (int posicao = 0; posicao < mascara.length; posicao++) {
+            int linha = posicao / TAMANHO;
+            int coluna = posicao % TAMANHO;
+            if (tabuleiro[camada][linha][coluna] == 1
+                    && temDestinoValido(jogo.destinosValidos(linha, coluna))) {
+                mascara[posicao] = true;
             }
         }
         return mascara;
+    }
+
+    private static boolean temDestinoValido(boolean[] destinos) {
+        for (boolean destino : destinos) {
+            if (destino) return true;
+        }
+        return false;
     }
 
     private static void aplicaMascara(float[] logits, boolean[] mascara) {

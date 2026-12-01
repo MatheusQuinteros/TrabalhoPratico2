@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -27,6 +28,20 @@ import jogo.tipos_jogo.TipoCasa;
 
 /** Janela do jogo: controla seleção e cliques e delega o desenho ao PainelTabuleiro. */
 public class InterfaceGrafica extends JPanel {
+    private static final int ESPACAMENTO_PRINCIPAL = 16;
+    private static final int MARGEM = 24;
+    private static final int ESPACAMENTO_CABECALHO = 7;
+    private static final int TAMANHO_TITULO = 28;
+    private static final int TAMANHO_TURNO = 17;
+    private static final int ESPACAMENTO_RODAPE = 12;
+    private static final int TAMANHO_MENSAGEM = 14;
+    private static final int LARGURA_MINIMA = 540;
+    private static final int ALTURA_MINIMA = 700;
+    private static final String TITULO_JOGO = "Jogo da Paçoquinha";
+    private static final String TITULO_NOVA_PARTIDA = "Nova partida";
+    private static final String MENSAGEM_PARTIDA_ENCERRADA =
+            "Partida encerrada. Clique em Nova partida para jogar novamente.";
+    private static final String ACAO_MOVER_PACOQUINHA = "mova a paçoquinha";
     private static final Color FUNDO = new Color(250, 245, 233);
     private final JLabel turno = new JLabel("", SwingConstants.CENTER);
     private final JLabel mensagem = new JLabel("", SwingConstants.CENTER);
@@ -37,26 +52,26 @@ public class InterfaceGrafica extends JPanel {
     private boolean pensando;
 
     public InterfaceGrafica() {
-        super(new BorderLayout(0, 16));
+        super(new BorderLayout(0, ESPACAMENTO_PRINCIPAL));
         setBackground(FUNDO);
-        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        setBorder(BorderFactory.createEmptyBorder(MARGEM, MARGEM, MARGEM, MARGEM));
 
-        JPanel cabecalho = new JPanel(new GridLayout(0, 1, 0, 7));
+        JPanel cabecalho = new JPanel(new GridLayout(0, 1, 0, ESPACAMENTO_CABECALHO));
         cabecalho.setOpaque(false);
-        JLabel titulo = new JLabel("Jogo da Paçoquinha", SwingConstants.CENTER);
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        JLabel titulo = new JLabel(TITULO_JOGO, SwingConstants.CENTER);
+        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, TAMANHO_TITULO));
         titulo.setForeground(CasaView.TEXTO);
-        turno.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
+        turno.setFont(new Font(Font.SANS_SERIF, Font.BOLD, TAMANHO_TURNO));
         cabecalho.add(titulo);
         cabecalho.add(turno);
         add(cabecalho, BorderLayout.NORTH);
 
         add(tabuleiro, BorderLayout.CENTER);
 
-        JPanel rodape = new JPanel(new BorderLayout(0, 12));
+        JPanel rodape = new JPanel(new BorderLayout(0, ESPACAMENTO_RODAPE));
         rodape.setOpaque(false);
         mensagem.setForeground(CasaView.TEXTO);
-        mensagem.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        mensagem.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, TAMANHO_MENSAGEM));
         rodape.add(mensagem, BorderLayout.NORTH);
         JLabel regras = new JLabel("<html><div style='text-align:center'>"
                 + "Jogadora 1 (azul) leva a paçoquinha à faixa de cima · "
@@ -67,7 +82,7 @@ public class InterfaceGrafica extends JPanel {
         rodape.add(regras, BorderLayout.CENTER);
         JPanel botoes = new JPanel(new GridLayout(1, 2, 8, 0));
         botoes.setOpaque(false);
-        JButton reiniciar = new JButton("Nova partida");
+        JButton reiniciar = new JButton(TITULO_NOVA_PARTIDA);
         reiniciar.addActionListener(e -> reiniciar(false));
         JButton contraIA = new JButton("Jogar contra IA");
         contraIA.addActionListener(e -> reiniciar(true));
@@ -83,14 +98,7 @@ public class InterfaceGrafica extends JPanel {
         if (pensando || jogo.getResultado().terminou()) return;
         if (jogo instanceof JogoIA && jogo.getJogadoraAtual() != Jogadora.JOGADORA_1) return;
 
-        TipoCasa casaSelecionavel = TipoCasa.PACOQUINHA;
-        if (!jogo.deveMoverPacoca()) {
-            if (jogo.getJogadoraAtual() == Jogadora.JOGADORA_1) {
-                casaSelecionavel = TipoCasa.JOGADORA_1;
-            } else {
-                casaSelecionavel = TipoCasa.JOGADORA_2;
-            }
-        }
+        TipoCasa casaSelecionavel = casaSelecionavel();
         if (origem != null && origem[0] == x && origem[1] == y) {
             origem = null;
             orientar();
@@ -98,40 +106,54 @@ public class InterfaceGrafica extends JPanel {
             origem = new int[] {x, y};
             mensagem.setText("Agora clique na última casa livre da direção desejada.");
         } else if (origem == null) {
-            if (jogo.deveMoverPacoca()) {
-                mensagem.setText("Selecione a paçoquinha dourada.");
-            } else {
-                mensagem.setText("Selecione uma peça da jogadora " + jogo.getJogadoraAtual().numero() + ".");
-            }
+            avisarSelecaoInvalida();
         } else {
-            boolean jogadaAplicada = false;
-            try {
-                if (jogo instanceof JogoIA jogoIA) {
-                    jogoIA.jogaRodadaPvIA(origem[0], origem[1], x, y);
-                } else {
-                    jogo.jogaRodadaPvP(origem[0], origem[1], x, y);
-                }
-                jogadaAplicada = true;
-            } catch (OrtException ex) {
-                mensagem.setText("Não foi possível executar a IA: " + ex.getMessage());
-                atualizar();
-                return;
-            } catch (JogadaInvalidaException ex) {
-                mensagem.setText("Movimento inválido. Escolha outro destino.");
-            }
-            if (jogadaAplicada) {
-                ultimoMovimento = new int[] {origem[0], origem[1], x, y};
-                origem = null;
-                if (jogo.getResultado().terminou()) {
-                    mensagem.setText("Partida encerrada. Clique em Nova partida para jogar novamente.");
-                } else if (jogo instanceof JogoIA && jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
-                    executarJogadaIA();
-                } else {
-                    orientar();
-                }
-            }
+            if (aplicarJogada(x, y)) finalizarJogada(x, y);
         }
         atualizar();
+    }
+
+    private TipoCasa casaSelecionavel() {
+        if (jogo.deveMoverPacoca()) return TipoCasa.PACOQUINHA;
+        return jogo.getJogadoraAtual() == Jogadora.JOGADORA_1
+                ? TipoCasa.JOGADORA_1 : TipoCasa.JOGADORA_2;
+    }
+
+    private void avisarSelecaoInvalida() {
+        if (jogo.deveMoverPacoca()) {
+            mensagem.setText("Selecione a paçoquinha dourada.");
+        } else {
+            mensagem.setText("Selecione uma peça da jogadora " + jogo.getJogadoraAtual().numero() + ".");
+        }
+    }
+
+    private boolean aplicarJogada(int x, int y) {
+        try {
+            if (jogo instanceof JogoIA jogoIA) {
+                jogoIA.jogaRodadaPvIA(origem[0], origem[1], x, y);
+            } else {
+                jogo.jogaRodadaPvP(origem[0], origem[1], x, y);
+            }
+            return true;
+        } catch (OrtException ex) {
+            mensagem.setText("Não foi possível executar a IA: " + ex.getMessage());
+            return false;
+        } catch (JogadaInvalidaException ex) {
+            mensagem.setText("Movimento inválido. Escolha outro destino.");
+            return false;
+        }
+    }
+
+    private void finalizarJogada(int x, int y) {
+        ultimoMovimento = new int[] {origem[0], origem[1], x, y};
+        origem = null;
+        if (jogo.getResultado().terminou()) {
+            mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
+        } else if (jogo instanceof JogoIA && jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
+            executarJogadaIA();
+        } else {
+            orientar();
+        }
     }
 
     private void orientar() {
@@ -161,7 +183,7 @@ public class InterfaceGrafica extends JPanel {
             }
             String acao = "mova uma peça sua";
             if (jogo.deveMoverPacoca()) {
-                acao = "mova a paçoquinha";
+                acao = ACAO_MOVER_PACOQUINHA;
             }
             turno.setText(prefixo + acao);
         }
@@ -171,7 +193,7 @@ public class InterfaceGrafica extends JPanel {
     private void reiniciar(boolean contraIA) {
         if (pensando) return;
         if (!jogo.getResultado().terminou() && JOptionPane.showConfirmDialog(this,
-                "Iniciar uma nova partida? O progresso atual será perdido.", "Nova partida",
+                "Iniciar uma nova partida? O progresso atual será perdido.", TITULO_NOVA_PARTIDA,
                 JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         if (jogo instanceof JogoIA jogoIA) {
             try {
@@ -218,7 +240,7 @@ public class InterfaceGrafica extends JPanel {
                 try {
                     get();
                     if (jogo.getResultado().terminou()) {
-                        mensagem.setText("Partida encerrada. Clique em Nova partida para jogar novamente.");
+                        mensagem.setText(MENSAGEM_PARTIDA_ENCERRADA);
                     } else if (jogo.getJogadoraAtual() == Jogadora.JOGADORA_2) {
                         atualizar();
                         executarJogadaIA();
@@ -226,11 +248,11 @@ public class InterfaceGrafica extends JPanel {
                     } else {
                         orientar();
                     }
-                } catch (Exception ex) {
-                    Throwable causa = ex;
-                    if (ex.getCause() != null) {
-                        causa = ex.getCause();
-                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    mensagem.setText("Jogada da IA interrompida.");
+                } catch (ExecutionException ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
                     mensagem.setText("Erro na jogada da IA: " + causa.getMessage());
                 }
                 atualizar();
@@ -240,11 +262,11 @@ public class InterfaceGrafica extends JPanel {
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            JFrame janela = new JFrame("Jogo da Paçoquinha");
+            JFrame janela = new JFrame(TITULO_JOGO);
             janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             janela.setContentPane(new InterfaceGrafica());
             janela.pack();
-            janela.setMinimumSize(new Dimension(540, 700));
+            janela.setMinimumSize(new Dimension(LARGURA_MINIMA, ALTURA_MINIMA));
             janela.setLocationRelativeTo(null);
             janela.setVisible(true);
         });
