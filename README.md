@@ -182,6 +182,100 @@ mvn -P treino compile
 
 ## UML diagrams
 
+### Package diagram
+
+The overall structure of the software: the Java packages of the game module, the optional `treino` module, the Python training code, and the external libraries each one uses. A dashed arrow means "depends on"; for Java packages it follows the `import` statements.
+
+```mermaid
+classDiagram
+    direction TB
+
+    class pkg_interface["interfacegrafica"] {
+        <<package>>
+        InterfaceGrafica
+        PainelTabuleiro
+        CasaView
+    }
+    class pkg_jogo["jogo"] {
+        <<package>>
+        ChecadorVitoria
+        IA
+    }
+    class pkg_tabuleiro["jogo.tabuleiro"] {
+        <<package>>
+        Tabuleiro
+        Peca
+    }
+    class pkg_tipos_jogo["jogo.tipos_jogo"] {
+        <<package>>
+        Jogo
+        JogoPvP
+        JogoIA
+        JogoTreinoP1
+        Jogadora
+        ResultadoPartida
+        TipoCasa
+        JogadaInvalidaException
+    }
+    class pkg_tipos_turno["jogo.tipos_turno"] {
+        <<package>>
+        Turno
+        TurnoJogo
+        TurnoTreino
+        EstadoTurno
+    }
+    class pkg_treino["treino (optional Maven module)"] {
+        <<package>>
+        TreinoIA
+    }
+    class pkg_python["python"] {
+        <<package>>
+        ciclo_treino.py
+        treino.py
+        rede.py
+    }
+
+    class ext_swing["Java Swing"] {
+        <<library>>
+    }
+    class ext_onnx["ONNX Runtime"] {
+        <<library>>
+    }
+    class ext_gson["Gson"] {
+        <<library>>
+    }
+    class ext_torch["PyTorch"] {
+        <<library>>
+    }
+
+    pkg_interface ..> pkg_jogo : usa
+    pkg_interface ..> pkg_tabuleiro : usa
+    pkg_interface ..> pkg_tipos_jogo : usa
+    pkg_interface ..> ext_swing : usa
+
+    pkg_jogo ..> pkg_tabuleiro : usa
+    pkg_jogo ..> pkg_tipos_jogo : usa
+    pkg_jogo ..> pkg_tipos_turno : usa
+    pkg_jogo ..> ext_onnx : usa
+
+    pkg_tabuleiro ..> pkg_tipos_jogo : usa
+    pkg_tipos_jogo ..> pkg_jogo : usa
+    pkg_tipos_jogo ..> pkg_tabuleiro : usa
+    pkg_tipos_jogo ..> pkg_tipos_turno : usa
+    pkg_tipos_turno ..> pkg_tipos_jogo : usa
+
+    pkg_treino ..> pkg_jogo : usa
+    pkg_treino ..> pkg_tabuleiro : usa
+    pkg_treino ..> pkg_tipos_jogo : usa
+    pkg_treino ..> ext_gson : usa
+
+    pkg_python ..> pkg_treino : roda como subprocesso
+    pkg_python ..> pkg_jogo : grava o modelo .onnx lido pela IA
+    pkg_python ..> ext_torch : usa
+```
+
+The four packages of the game core depend on each other in both directions (for example, `jogo.tabuleiro` imports `JogadaInvalidaException` from `jogo.tipos_jogo`, and `jogo.tipos_jogo` imports `Tabuleiro`). These cycles are a known structural issue: moving the shared types (`Jogadora`, `JogadaInvalidaException`) into their own package would remove most of them.
+
 ### Class diagram
 
 The game module's classes and how they relate. Swing details and private helper methods are omitted.
@@ -192,9 +286,9 @@ classDiagram
 
     class Jogo {
         <<abstract>>
-        #Tabuleiro tabuleiro_jogo
-        #Turno turno_jogo
-        #ChecadorVitoria checador_jogo
+        #Tabuleiro tabuleiroJogo
+        #Turno turnoJogo
+        #ChecadorVitoria checadorJogo
         -ResultadoPartida resultado
         +jogaRodadaPvP(int, int, int, int) ResultadoPartida
         +getTabuleiro() float[][][]
@@ -222,6 +316,8 @@ classDiagram
         +jogar(int, int, int, int, int)
         +destinosValidos(int, int) boolean[]
         +getPacoca() Peca
+        +casaLivre(int, int) boolean
+        +linhaInicial(Jogadora) int$
         +copiar(float[][][]) float[][][]$
     }
     class Peca {
@@ -317,25 +413,43 @@ classDiagram
 
 ### Turn states
 
-Each round has four steps, stored in `EstadoTurno`. A game always starts with Player 2 moving a piece. The win check runs after every move, but a surrounded paçoquinha only ends the game after a piece move.
+A game moves through the four `EstadoTurno` steps and ends in one of two win states. Every transition is labeled in UML form, `event [guard]`: the event is the move the current player tries, and the guard is the condition `ChecadorVitoria` checks after it.
+
+- **`jogada inválida`** keeps the same state: `Tabuleiro.jogar` throws `JogadaInvalidaException`, and neither the board nor the turn changes.
+- **`jogada válida [sem vencedora]`** advances to the next step (`EstadoTurno.proximo()`).
+- **Moving the paçoquinha** onto row 0 makes Player 1 win, and onto row 4 makes Player 2 win, whoever moved it. This covers both reaching your own goal row and forcing the opponent to move it there.
+- **Moving a piece** cannot move the paçoquinha, so after a piece move the only way to win is leaving the paçoquinha surrounded: the opponent cannot move it on her next step, and the player who just moved wins.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> J2_peca
-    J2_peca: Jogadora 2 move uma peça
-    J1_pacoca: Jogadora 1 move a paçoquinha
-    J1_peca: Jogadora 1 move uma peça
-    J2_pacoca: Jogadora 2 move a paçoquinha
+    state "Jogadora 2 move uma peça" as J2_peca
+    state "Jogadora 1 move a paçoquinha" as J1_pacoca
+    state "Jogadora 1 move uma peça" as J1_peca
+    state "Jogadora 2 move a paçoquinha" as J2_pacoca
+    state "Vitória da Jogadora 1" as V1
+    state "Vitória da Jogadora 2" as V2
 
-    J2_peca --> J1_pacoca
-    J1_pacoca --> J1_peca
-    J1_peca --> J2_pacoca
-    J2_pacoca --> J2_peca
+    [*] --> J2_peca : nova partida
 
-    J2_peca --> [*]: paçoquinha cercada ou em linha de chegada
-    J1_peca --> [*]: paçoquinha cercada ou em linha de chegada
-    J1_pacoca --> [*]: paçoquinha em linha de chegada
-    J2_pacoca --> [*]: paçoquinha em linha de chegada
+    J2_peca --> J1_pacoca : jogada válida [sem vencedora]
+    J1_pacoca --> J1_peca : jogada válida [sem vencedora]
+    J1_peca --> J2_pacoca : jogada válida [sem vencedora]
+    J2_pacoca --> J2_peca : jogada válida [sem vencedora]
+
+    J2_peca --> J2_peca : jogada inválida
+    J1_pacoca --> J1_pacoca : jogada inválida
+    J1_peca --> J1_peca : jogada inválida
+    J2_pacoca --> J2_pacoca : jogada inválida
+
+    J1_pacoca --> V1 : jogada válida [paçoquinha na linha 0]
+    J1_pacoca --> V2 : jogada válida [paçoquinha na linha 4]
+    J2_pacoca --> V1 : jogada válida [paçoquinha na linha 0]
+    J2_pacoca --> V2 : jogada válida [paçoquinha na linha 4]
+    J1_peca --> V1 : jogada válida [paçoquinha cercada]
+    J2_peca --> V2 : jogada válida [paçoquinha cercada]
+
+    V1 --> [*]
+    V2 --> [*]
 ```
 
 ### Activity: playing one move
